@@ -114,6 +114,7 @@ export function textoObrigatorio(r: RegrasTexto = {}) {
 
 export interface RegrasNumero {
   naoNulo?: boolean
+  msgNaoNulo?: string
   min?: number
   max?: number
   positivo?: boolean
@@ -128,7 +129,7 @@ export interface RegrasNumero {
 
 function validarNumero(val: unknown, r: RegrasNumero, ctx: Ctx): number | null {
   if (val === undefined || val === null) {
-    if (r.naoNulo) regra(ctx, MSG.naoNulo)
+    if (r.naoNulo) regra(ctx, r.msgNaoNulo ?? MSG.naoNulo)
     return null
   }
   let n: number

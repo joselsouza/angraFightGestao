@@ -29,16 +29,19 @@ export function enviarErroPadrao(req: Request, res: Response, status: number): v
   })
 }
 
-/** SQLSTATE classe 23 (violação de integridade), venha de onde vier no erro do Prisma/pg. */
+/**
+ * Erros que o Spring traduz para DataIntegrityViolationException (→ 409): SQLSTATE das classes
+ * 22 (dado inválido, ex.: número fora do limite) e 23 (violação de restrição).
+ */
 function ehViolacaoDeIntegridade(e: unknown): boolean {
   if (e instanceof Prisma.PrismaClientKnownRequestError) {
-    if (['P2002', 'P2003', 'P2004', 'P2011', 'P2014'].includes(e.code)) return true
+    if (['P2000', 'P2002', 'P2003', 'P2004', 'P2011', 'P2014', 'P2020'].includes(e.code)) return true
   }
   let atual: unknown = e
   for (let i = 0; i < 5 && atual && typeof atual === 'object'; i++) {
     const o = atual as Record<string, unknown>
     const codigo = o.code ?? o.originalCode
-    if (typeof codigo === 'string' && /^23\d{3}$/.test(codigo)) return true
+    if (typeof codigo === 'string' && /^2[23]\d{3}$/.test(codigo)) return true
     const kind = (o.cause as Record<string, unknown> | undefined)?.kind
     if (typeof kind === 'string' && /Constraint|UniqueConstraint|ForeignKey|NullConstraint/.test(kind)) return true
     atual = o.cause ?? o.meta

@@ -11,6 +11,7 @@ import { seguranca } from './middlewares/seguranca.js'
 import { rotasAlunos } from './modules/aluno/routes.js'
 import { rotasAuth } from './modules/auth/routes.js'
 import { rotasPlanos } from './modules/plano/routes.js'
+import { rotasPresencas } from './modules/presenca/routes.js'
 import { rotasTurmas } from './modules/turma/routes.js'
 import { rotasUsuarios } from './modules/usuario/routes.js'
 import { rotasHealth } from './modules/health/routes.js'
@@ -39,6 +40,7 @@ export function criarApp(ctx: Contexto): Express {
   app.use(rotasPlanos(ctx))
   app.use(rotasTurmas(ctx))
   app.use(rotasAlunos(ctx))
+  app.use(rotasPresencas(ctx))
 
   app.use(metodoNaoPermitido(app as unknown as { router: { stack: unknown[] } }))
   app.use(naoEncontrado)

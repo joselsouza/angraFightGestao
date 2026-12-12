@@ -31,6 +31,15 @@ const TOKEN_EXPIRADO = new ServicoDeTokens(SEGREDO, 1).gerarUsuario(admin, new D
 const TOKEN_OUTRO_SEGREDO = new ServicoDeTokens('outro-segredo-qualquer-com-mais-de-32-chars', 1).gerarUsuario(admin).valor
 const DESCRITOR = Array.from({ length: 128 }, (_, i) => Math.round(Math.sin(i) * 1e4) / 1e5)
 
+function dataSP(deslocamentoDias = 0): string {
+  const d = new Date(Date.now() + deslocamentoDias * 86_400_000)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(d)
+}
+export const HOJE = dataSP()
+export const ONTEM = dataSP(-1)
+export const AMANHA = dataSP(1)
+const vetor = (base: number) => Array<number>(128).fill(base)
+
 const aluno = (extra: Record<string, unknown> = {}) => ({
   nome: 'Maria Souza',
   telefone: '(24) 99999-0000',
@@ -150,6 +159,43 @@ export const CENARIOS: Cenario[] = [
       { nome: 'reativar com CPF livre', metodo: 'PUT', caminho: '/api/alunos/3', corpo: aluno({ nome: 'Ana Pequena', cpf: null, ativo: true, dataNascimento: '2017-03-03', faixa: 'BRANCA', graus: 1 }) },
       { metodo: 'GET', caminho: '/api/alunos' },
       { metodo: 'GET', caminho: '/api/planos' },
+    ],
+  },
+  {
+    nome: 'Sprint 3: presença e reconhecimento facial',
+    passos: [
+      { metodo: 'POST', caminho: '/api/turmas', corpo: { nome: 'Adulto', horarios: [{ diaSemana: 1, inicio: '19:00', fim: '20:00' }, { diaSemana: 3, inicio: '19:00', fim: '20:00' }] } },
+      { metodo: 'POST', caminho: '/api/turmas', corpo: { nome: 'Infantil', horarios: [{ diaSemana: 2, inicio: '17:00', fim: '18:00' }] } },
+      { metodo: 'POST', caminho: '/api/alunos', corpo: aluno({ nome: 'Carlos', cpf: null, foto: FOTO, faceDescriptor: vetor(0.1), consentimentoBiometria: true }) },
+      { metodo: 'POST', caminho: '/api/alunos', corpo: aluno({ nome: 'Bianca', cpf: null, foto: FOTO, faceDescriptor: vetor(0.3), consentimentoBiometria: true }) },
+      { metodo: 'POST', caminho: '/api/alunos', corpo: aluno({ nome: 'Ana', cpf: null, foto: FOTO, faceDescriptor: vetor(0.5), consentimentoBiometria: false }) },
+      { nome: 'sem turma', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, itens: [] } },
+      { nome: 'data futura', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: AMANHA, turmaId: 1, itens: [] } },
+      { nome: 'turma inexistente', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 9, itens: [] } },
+      { nome: 'horário de outra turma', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 1, horarioId: 3, itens: [] } },
+      { nome: 'aluno inexistente desfaz tudo', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 1, itens: [{ alunoId: 1 }, { alunoId: 99 }] } },
+      { nome: 'itens nulo e alunoId nulo', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 1, itens: [{ origem: 'MANUAL' }] } },
+      { metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 1, horarioId: 1, itens: [{ alunoId: 1, origem: 'RECONHECIMENTO_FACIAL', confianca: 0.876549 }, { alunoId: 2 }, { alunoId: 2, origem: 'RECONHECIMENTO_FACIAL' }] } },
+      { nome: 'outra turma no mesmo dia', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 2, itens: [{ alunoId: 3 }] } },
+      { nome: 'ontem', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: ONTEM, turmaId: 1, itens: [{ alunoId: 3 }, { alunoId: 1 }] } },
+      { nome: 'troca horário e remove ausentes', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 1, horarioId: 2, removerAusentes: true, itens: [{ alunoId: 1 }, { alunoId: 3 }] } },
+      { metodo: 'GET', caminho: '/api/presencas' },
+      { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}&fim=${HOJE}` },
+      { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}&fim=${HOJE}&turmaId=1` },
+      { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}` },
+      { nome: 'fim antes do início', metodo: 'GET', caminho: `/api/presencas?inicio=${HOJE}&fim=${ONTEM}` },
+      { nome: 'data inválida', metodo: 'GET', caminho: '/api/presencas?inicio=2026-13-45' },
+      { nome: 'turmaId inválido', metodo: 'GET', caminho: '/api/presencas?turmaId=x' },
+      { metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: { turmaId: 1, rostos: [vetor(0.301), vetor(0.102), vetor(0.9), vetor(0.5)] } },
+      { nome: 'dois rostos do mesmo aluno', metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: { data: ONTEM, rostos: [vetor(0.105), vetor(0.101)] } },
+      { nome: 'sem rostos', metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: { rostos: [] } },
+      { nome: 'rostos ausente', metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: {} },
+      { metodo: 'DELETE', caminho: '/api/presencas/2' },
+      { nome: 'inexistente', metodo: 'DELETE', caminho: '/api/presencas/2' },
+      { nome: 'data em formato errado', metodo: 'GET', caminho: '/api/presencas?inicio=abc' },
+      { metodo: 'GET', caminho: '/api/turmas' },
+      { nome: 'turma com presença só desativa', metodo: 'DELETE', caminho: '/api/turmas/2' },
+      { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}&fim=${HOJE}` },
     ],
   },
 ]

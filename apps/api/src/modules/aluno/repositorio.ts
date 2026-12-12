@@ -37,6 +37,7 @@ export async function gravarDescritor(db: Tx, id: bigint, vetor: number[] | null
 export async function descritoresReconheciveis(db: Tx): Promise<{ id: bigint; vetor: number[] }[]> {
   const linhas = await db.$queryRaw<{ id: bigint; face_descriptor: number[] }[]>(Prisma.sql`
     SELECT id, face_descriptor FROM alunos
-    WHERE face_descriptor IS NOT NULL AND ativo = true AND consentimento_biometria = true`)
+    WHERE face_descriptor IS NOT NULL AND ativo = true AND consentimento_biometria = true
+    ORDER BY id`)
   return linhas.map((l) => ({ id: l.id, vetor: l.face_descriptor.map(Number) }))
 }
