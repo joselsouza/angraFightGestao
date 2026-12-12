@@ -5,6 +5,7 @@ import { criarContexto } from './contexto.js'
 import { criarDb } from './db.js'
 import { lerEnv, urlDoBanco } from './env.js'
 import { definirFuso } from './lib/tempo.js'
+import { gerarMiniaturasFaltantes } from './modules/aluno/miniaturas.js'
 import { semearAdmin } from './modules/usuario/routes.js'
 
 const env = lerEnv()
@@ -15,6 +16,7 @@ const log = pino({ level: env.NODE_ENV === 'production' ? 'info' : 'debug' })
 const db = criarDb(urlDoBanco(env))
 const ctx = criarContexto(env, db, log)
 await semearAdmin(ctx)
+void gerarMiniaturasFaltantes(ctx)
 
 const app = criarApp(ctx)
 const servidor = app.listen(env.PORT, () => {

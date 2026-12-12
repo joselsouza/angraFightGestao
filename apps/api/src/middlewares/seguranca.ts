@@ -1,4 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express'
+import jwt from 'jsonwebtoken'
 import type { Claims, ServicoDeTokens } from '../lib/token.js'
 
 declare global {
@@ -55,10 +56,20 @@ function naoAutenticado(req: Request, res: Response, erro?: string): void {
   res.status(401).end()
 }
 
-function semPermissao(req: Request, res: Response): void {
+/** Texto do erro como o Nimbus/Spring descreve no WWW-Authenticate. */
+function motivoDoErro(valor: string, e: unknown): string {
+  const decodificado = jwt.decode(valor, { complete: true })
+  if (!decodificado || typeof decodificado.payload === 'string') return 'Malformed token'
+  if (e instanceof jwt.TokenExpiredError) {
+    return `Jwt expired at ${e.expiredAt.toISOString().replace('.000Z', 'Z')}`
+  }
+  return 'Signed JWT rejected: Invalid signature'
+}
+
+function semPermissao(res: Response): void {
   res.setHeader(
     'WWW-Authenticate',
-    `Bearer error="insufficient_scope", error_description="The request requires higher privileges than provided by the access token.", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1", ${metadados(req)}`,
+    'Bearer error="insufficient_scope", error_description="The request requires higher privileges than provided by the access token.", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1"',
   )
   res.status(403).end()
 }
@@ -76,20 +87,14 @@ export function seguranca(tokens: ServicoDeTokens): RequestHandler {
       try {
         req.auth = tokens.verificar(valor)
       } catch (e) {
-        const msg =
-          e instanceof Error && e.name === 'TokenExpiredError'
-            ? 'Jwt expired'
-            : e instanceof Error && /malformed|jwt must/i.test(e.message)
-              ? 'Malformed token'
-              : 'Signed JWT rejected: Invalid signature'
-        return naoAutenticado(req, res, msg)
+        return naoAutenticado(req, res, motivoDoErro(valor, e))
       }
     }
     const regra = REGRAS.find((r) => (!r.metodo || r.metodo === req.method) && r.padrao.test(req.path))!
     if (regra.acesso === 'publico') return next()
     if (!req.auth) return naoAutenticado(req, res)
     const meus = escopos(req.auth)
-    if (!regra.acesso.some((s) => meus.has(s))) return semPermissao(req, res)
+    if (!regra.acesso.some((s) => meus.has(s))) return semPermissao(res)
     next()
   }
 }

@@ -110,7 +110,7 @@ export function metodoNaoPermitido(app: { router: { stack: unknown[] } }): Reque
     metodosDoCaminho(app.router.stack as Camada[], req.path, metodos)
     if (metodos.has('GET')) metodos.add('HEAD')
     if (metodos.size === 0) return next()
-    res.setHeader('Allow', [...metodos].filter((m) => m !== 'HEAD').join(', '))
+    res.setHeader('Allow', [...metodos].filter((m) => m !== 'HEAD').sort().join(', '))
     enviarErroPadrao(req, res, 405)
   }
 }

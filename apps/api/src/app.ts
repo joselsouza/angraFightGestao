@@ -3,11 +3,15 @@ import express, { type Express } from 'express'
 import { pinoHttp } from 'pino-http'
 import type { Contexto } from './contexto.js'
 import { corsOrigins } from './env.js'
+import { middlewareIdioma } from './lib/idioma.js'
 import { replacerJson } from './lib/json.js'
 import { corsDaApi } from './middlewares/cors.js'
 import { metodoNaoPermitido, naoEncontrado, tratadorDeErros } from './middlewares/erros.js'
 import { seguranca } from './middlewares/seguranca.js'
+import { rotasAlunos } from './modules/aluno/routes.js'
 import { rotasAuth } from './modules/auth/routes.js'
+import { rotasPlanos } from './modules/plano/routes.js'
+import { rotasTurmas } from './modules/turma/routes.js'
 import { rotasUsuarios } from './modules/usuario/routes.js'
 import { rotasHealth } from './modules/health/routes.js'
 
@@ -25,12 +29,16 @@ export function criarApp(ctx: Contexto): Express {
     }),
   )
   app.use('/api', ...corsDaApi(corsOrigins(ctx.env)))
+  app.use(middlewareIdioma())
   app.use(seguranca(ctx.tokens))
   app.use(express.json({ limit: '15mb' }))
 
   app.use(rotasHealth())
   app.use(rotasAuth(ctx))
   app.use(rotasUsuarios(ctx))
+  app.use(rotasPlanos(ctx))
+  app.use(rotasTurmas(ctx))
+  app.use(rotasAlunos(ctx))
 
   app.use(metodoNaoPermitido(app as unknown as { router: { stack: unknown[] } }))
   app.use(naoEncontrado)

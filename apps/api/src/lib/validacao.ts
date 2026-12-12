@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { ehDataValida, type LocalDate } from './data.js'
 import { ValidacaoException } from './erros.js'
+import { idiomaAtual } from './idioma.js'
+import { hoje as hojeNoFuso } from './tempo.js'
 
 /**
  * Validação do corpo das requisições, com o mesmo comportamento do Spring:
@@ -12,20 +14,42 @@ import { ValidacaoException } from './erros.js'
  */
 export const FORMATO_INVALIDO = 'Dados enviados em formato inválido.'
 
+const pt = () => idiomaAtual() === 'pt'
+
+/** Mensagens padrão do Hibernate Validator (pt_BR e inglês). */
 export const MSG = {
-  naoBranco: 'não deve estar em branco',
-  naoNulo: 'não deve ser nulo',
-  naoVazio: 'não deve estar vazio',
-  tamanho: (min: number, max: number) => `tamanho deve ser entre ${min} e ${max}`,
-  email: 'deve ser um endereço de e-mail bem formado',
-  padrao: (re: string) => `deve corresponder a "${re}"`,
-  min: (v: number) => `deve ser maior que ou igual à ${v}`,
-  max: (v: number) => `deve ser menor que ou igual à ${v}`,
-  positivo: 'deve ser maior que 0',
-  positivoOuZero: 'deve ser maior que ou igual à 0',
-  passado: 'deve ser uma data passada',
-  passadoOuPresente: 'deve ser uma data passada ou presente',
-} as const
+  get naoBranco() {
+    return pt() ? 'não deve estar em branco' : 'must not be blank'
+  },
+  get naoNulo() {
+    return pt() ? 'não deve ser nulo' : 'must not be null'
+  },
+  get naoVazio() {
+    return pt() ? 'não deve estar vazio' : 'must not be empty'
+  },
+  tamanho: (min: number, max: number) =>
+    pt() ? `tamanho deve ser entre ${min} e ${max}` : `size must be between ${min} and ${max}`,
+  get email() {
+    return pt() ? 'deve ser um endereço de e-mail bem formado' : 'must be a well-formed email address'
+  },
+  padrao: (re: string) => (pt() ? `deve corresponder a "${re}"` : `must match "${re}"`),
+  min: (v: number) => (pt() ? `deve ser maior que ou igual à ${v}` : `must be greater than or equal to ${v}`),
+  max: (v: number) => (pt() ? `deve ser menor que ou igual à ${v}` : `must be less than or equal to ${v}`),
+  minDecimal: (v: string) => (pt() ? `deve ser maior que ou igual a ${v}` : `must be greater than or equal to ${v}`),
+  maiorQue: (v: string | number) => (pt() ? `deve ser maior que ${v}` : `must be greater than ${v}`),
+  get positivo() {
+    return pt() ? 'deve ser maior que 0' : 'must be greater than 0'
+  },
+  get positivoOuZero() {
+    return pt() ? 'deve ser maior ou igual a 0' : 'must be greater than or equal to 0'
+  },
+  get passado() {
+    return pt() ? 'deve ser uma data passada' : 'must be a past date'
+  },
+  get passadoOuPresente() {
+    return pt() ? 'deve ser uma data passada ou presente' : 'must be a date in the past or in the present'
+  },
+}
 
 type Ctx = z.RefinementCtx
 
@@ -40,6 +64,7 @@ function regra(ctx: Ctx, message: string): void {
 
 export interface RegrasTexto {
   naoBranco?: boolean
+  msgNaoBranco?: string
   naoNulo?: boolean
   naoVazio?: boolean
   min?: number
@@ -47,13 +72,14 @@ export interface RegrasTexto {
   /** Mensagem própria para @Size (ex.: "deve ter entre 6 e 72 caracteres"). */
   msgTamanho?: string
   email?: boolean
+  msgEmail?: string
   padrao?: string
   msgPadrao?: string
 }
 
 function validarTexto(val: unknown, r: RegrasTexto, ctx: Ctx): string | null {
   if (val === undefined || val === null) {
-    if (r.naoBranco) regra(ctx, MSG.naoBranco)
+    if (r.naoBranco) regra(ctx, r.msgNaoBranco ?? MSG.naoBranco)
     else if (r.naoVazio) regra(ctx, MSG.naoVazio)
     else if (r.naoNulo) regra(ctx, MSG.naoNulo)
     return null
@@ -62,14 +88,14 @@ function validarTexto(val: unknown, r: RegrasTexto, ctx: Ctx): string | null {
   if (typeof val === 'string') s = val
   else if (typeof val === 'number' || typeof val === 'boolean') s = String(val)
   else return formato(ctx)
-  if (r.naoBranco && s.trim() === '') regra(ctx, MSG.naoBranco)
+  if (r.naoBranco && s.trim() === '') regra(ctx, r.msgNaoBranco ?? MSG.naoBranco)
   if (r.naoVazio && s === '') regra(ctx, MSG.naoVazio)
   if (r.min !== undefined || r.max !== undefined) {
     const min = r.min ?? 0
     const max = r.max ?? 2147483647
     if (s.length < min || s.length > max) regra(ctx, r.msgTamanho ?? MSG.tamanho(min, max))
   }
-  if (r.email && s !== '' && !/^[^@\s]+@[^@\s]+$/.test(s)) regra(ctx, MSG.email)
+  if (r.email && s !== '' && !/^[^@\s]+@[^@\s]+$/.test(s)) regra(ctx, r.msgEmail ?? MSG.email)
   if (r.padrao !== undefined && !new RegExp(`^(?:${r.padrao})$`).test(s)) {
     regra(ctx, r.msgPadrao ?? MSG.padrao(r.padrao))
   }
@@ -94,6 +120,9 @@ export interface RegrasNumero {
   positivoOuZero?: boolean
   /** @DecimalMin(value, inclusive=false) */
   maiorQue?: number
+  /** @DecimalMin("x.xx"): texto exato do limite, como aparece na mensagem. */
+  minDecimal?: string
+  msgMinDecimal?: string
   inteiro?: boolean
 }
 
@@ -115,7 +144,8 @@ function validarNumero(val: unknown, r: RegrasNumero, ctx: Ctx): number | null {
   if (r.max !== undefined && n > r.max) regra(ctx, MSG.max(r.max))
   if (r.positivo && !(n > 0)) regra(ctx, MSG.positivo)
   if (r.positivoOuZero && !(n >= 0)) regra(ctx, MSG.positivoOuZero)
-  if (r.maiorQue !== undefined && !(n > r.maiorQue)) regra(ctx, `deve ser maior que ${r.maiorQue}`)
+  if (r.maiorQue !== undefined && !(n > r.maiorQue)) regra(ctx, MSG.maiorQue(r.maiorQue))
+  if (r.minDecimal !== undefined && n < Number(r.minDecimal)) regra(ctx, r.msgMinDecimal ?? MSG.minDecimal(r.minDecimal))
   return n
 }
 
@@ -165,20 +195,23 @@ export function booleanoPrimitivo() {
 
 export interface RegrasData {
   naoNulo?: boolean
+  msgNaoNulo?: string
   passado?: boolean
+  msgPassado?: string
   passadoOuPresente?: boolean
+  msgPassadoOuPresente?: string
   hoje?: () => LocalDate
 }
 
 function validarData(val: unknown, r: RegrasData, ctx: Ctx): LocalDate | null {
   if (val === undefined || val === null) {
-    if (r.naoNulo) regra(ctx, MSG.naoNulo)
+    if (r.naoNulo) regra(ctx, r.msgNaoNulo ?? MSG.naoNulo)
     return null
   }
   if (!ehDataValida(val)) return formato(ctx)
-  const hoje = r.hoje?.()
-  if (hoje && r.passado && !(val < hoje)) regra(ctx, MSG.passado)
-  if (hoje && r.passadoOuPresente && val > hoje) regra(ctx, MSG.passadoOuPresente)
+  const hoje = (r.hoje ?? hojeNoFuso)()
+  if (r.passado && !(val < hoje)) regra(ctx, r.msgPassado ?? MSG.passado)
+  if (r.passadoOuPresente && val > hoje) regra(ctx, r.msgPassadoOuPresente ?? MSG.passadoOuPresente)
   return val
 }
 
@@ -205,10 +238,13 @@ export function hora(r: { naoNulo?: boolean } = {}) {
 }
 
 /** Enum Java: valor fora da lista → formato inválido. */
-export function enumeracao<const T extends readonly string[]>(valores: T, r: { naoNulo?: boolean } = {}) {
+export function enumeracao<const T extends readonly string[]>(
+  valores: T,
+  r: { naoNulo?: boolean; msgNaoNulo?: string } = {},
+) {
   return z.unknown().transform((v, ctx): T[number] | null => {
     if (v === undefined || v === null) {
-      if (r.naoNulo) regra(ctx, MSG.naoNulo)
+      if (r.naoNulo) regra(ctx, r.msgNaoNulo ?? MSG.naoNulo)
       return null
     }
     if (typeof v !== 'string' || !valores.includes(v)) return formato(ctx)
@@ -216,8 +252,8 @@ export function enumeracao<const T extends readonly string[]>(valores: T, r: { n
   })
 }
 
-export function enumeracaoObrigatoria<const T extends readonly string[]>(valores: T) {
-  return enumeracao(valores, { naoNulo: true }) as unknown as z.ZodType<T[number], unknown>
+export function enumeracaoObrigatoria<const T extends readonly string[]>(valores: T, msgNaoNulo?: string) {
+  return enumeracao(valores, { naoNulo: true, msgNaoNulo }) as unknown as z.ZodType<T[number], unknown>
 }
 
 /** Valida um valor com outro schema e repassa os erros (com o caminho) para o contexto atual. */
@@ -231,7 +267,10 @@ function aninhado<S extends z.ZodType>(schema: S, v: unknown, ctx: Ctx, prefixo:
 }
 
 /** List<T>: nulo continua nulo; elemento inválido segue as regras do item. */
-export function lista<S extends z.ZodType>(item: S, r: { naoNulo?: boolean; naoVazio?: boolean } = {}) {
+export function lista<S extends z.ZodType>(
+  item: S,
+  r: { naoNulo?: boolean; naoVazio?: boolean; max?: number; itemNaoNulo?: boolean } = {},
+) {
   return z.unknown().transform((v, ctx): z.output<S>[] | null => {
     if (v === undefined || v === null) {
       if (r.naoVazio) regra(ctx, MSG.naoVazio)
@@ -240,7 +279,14 @@ export function lista<S extends z.ZodType>(item: S, r: { naoNulo?: boolean; naoV
     }
     if (!Array.isArray(v)) return formato(ctx)
     if (r.naoVazio && v.length === 0) regra(ctx, MSG.naoVazio)
-    return v.map((e, i) => aninhado(item, e, ctx, [i]))
+    if (r.max !== undefined && v.length > r.max) regra(ctx, MSG.tamanho(0, r.max))
+    return v.map((e, i) => {
+      if (e === null || e === undefined) {
+        if (r.itemNaoNulo) ctx.addIssue({ code: 'custom', message: MSG.naoNulo, path: [i] })
+        return null as z.output<S>
+      }
+      return aninhado(item, e, ctx, [i])
+    })
   })
 }
 

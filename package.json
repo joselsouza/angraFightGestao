@@ -13,11 +13,12 @@
     "dev": "npm run dev -w @angrafight/api",
     "dev:web": "npm run dev -w @angrafight/web",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p scripts",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "db:local": "sh scripts/db-local.sh"
+    "db:local": "sh scripts/db-local.sh",
+    "paridade": "tsx --conditions=source scripts/paridade/executar.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
@@ -25,6 +26,9 @@
     "eslint": "^10.17.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "tsx": "^4.23.15",
+    "pg": "^8.16.0",
+    "@types/pg": "^8.15.0"
   }
 }
