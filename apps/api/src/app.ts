@@ -11,9 +11,12 @@ import { seguranca } from './middlewares/seguranca.js'
 import { rotasAlunos } from './modules/aluno/routes.js'
 import { rotasAuth } from './modules/auth/routes.js'
 import { rotasCobrancas } from './modules/cobranca/routes.js'
+import { rotasDashboard } from './modules/dashboard/routes.js'
 import { rotasFinanceiro } from './modules/financeiro/routes.js'
 import { rotasGraduacao } from './modules/graduacao/routes.js'
 import { rotasPlanos } from './modules/plano/routes.js'
+import { rotasPortal } from './modules/portal/routes.js'
+import { rotasPush } from './modules/push/routes.js'
 import { rotasPresencas } from './modules/presenca/routes.js'
 import { rotasTurmas } from './modules/turma/routes.js'
 import { rotasUsuarios } from './modules/usuario/routes.js'
@@ -37,7 +40,7 @@ export function criarApp(ctx: Contexto): Express {
   app.use(seguranca(ctx.tokens))
   app.use(express.json({ limit: '15mb' }))
 
-  app.use(rotasHealth())
+  app.use(rotasHealth(ctx))
   app.use(rotasAuth(ctx))
   app.use(rotasUsuarios(ctx))
   app.use(rotasPlanos(ctx))
@@ -47,6 +50,9 @@ export function criarApp(ctx: Contexto): Express {
   app.use(rotasGraduacao(ctx))
   app.use(rotasFinanceiro(ctx))
   app.use(rotasCobrancas(ctx))
+  app.use(rotasPortal(ctx))
+  app.use(rotasPush(ctx))
+  app.use(rotasDashboard(ctx))
 
   app.use(metodoNaoPermitido(app as unknown as { router: { stack: unknown[] } }))
   app.use(naoEncontrado)

@@ -2,6 +2,7 @@ import { Cron } from 'croner'
 import type { Contexto } from './contexto.js'
 import { anoMesDe } from './lib/data.js'
 import { CobrancaService } from './modules/cobranca/service.js'
+import { pingKeepAlive } from './modules/health/routes.js'
 import { FinanceiroService } from './modules/financeiro/service.js'
 
 /** Gera as mensalidades do mês (MensalidadeScheduler): na subida e no cron. */
@@ -30,12 +31,22 @@ export async function sincronizarAsaas(ctx: Contexto): Promise<void> {
   }
 }
 
+/** Ping diário no banco (KeepAliveService.pingDiario). */
+export async function keepAliveDiario(ctx: Contexto): Promise<void> {
+  try {
+    ctx.log.info(`Keep-alive Supabase OK em ${(await pingKeepAlive(ctx.db, 'backend')).toISOString()}`)
+  } catch (e) {
+    ctx.log.error({ err: e }, 'Falha no keep-alive do Supabase')
+  }
+}
+
 /** Liga as tarefas agendadas (as expressões cron do Spring têm segundos: 6 campos). */
 export function iniciarJobs(ctx: Contexto): Cron[] {
   const fuso = ctx.env.APP_TIMEZONE
   const jobs = [
     new Cron(ctx.env.APP_FINANCEIRO_CRON_GERAR_MENSALIDADES, { timezone: fuso, protect: true }, () => gerarMensalidadesDoMes(ctx)),
     new Cron(ctx.env.ASAAS_CRON_SINCRONIZAR, { timezone: fuso, protect: true }, () => sincronizarAsaas(ctx)),
+    new Cron(ctx.env.APP_KEEP_ALIVE_CRON, { timezone: fuso, protect: true }, () => keepAliveDiario(ctx)),
   ]
   void gerarMensalidadesDoMes(ctx)
   return jobs

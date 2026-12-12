@@ -65,6 +65,7 @@ function normalizarLinha(linha: Record<string, unknown>): Record<string, unknown
   const r: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(linha)) {
     if (v instanceof Date) r[k] = '<data-hora>'
+    else if (k === 'publica' || k === 'privada') r[k] = '<chave-vapid>'
     else if (typeof v === 'string' && v.startsWith('data:image/jpeg;base64,')) r[k] = '<jpeg>'
     else if (typeof v === 'string' && /^\$2[aby]\$/.test(v)) r[k] = '<bcrypt>'
     else r[k] = v

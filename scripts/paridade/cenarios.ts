@@ -1,3 +1,4 @@
+import { createECDH } from 'node:crypto'
 import sharp from 'sharp'
 import { ServicoDeTokens } from '../../apps/api/src/lib/token.js'
 
@@ -46,6 +47,16 @@ function dataSP(deslocamentoDias = 0): string {
 export const HOJE = dataSP()
 export const ONTEM = dataSP(-1)
 export const AMANHA = dataSP(1)
+
+/** Inscrição de push válida (chave P-256 real), igual para os dois back-ends na mesma execução. */
+const navegador = createECDH('prime256v1')
+navegador.generateKeys()
+export const INSCRICAO_PUSH = {
+  endpoint: 'https://fcm.googleapis.com/fcm/send/paridade',
+  p256dh: navegador.getPublicKey().toString('base64url'),
+  auth: Buffer.alloc(16, 7).toString('base64url'),
+}
+export const AUTH_PUSH_2 = Buffer.alloc(16, 9).toString('base64url')
 const vetor = (base: number) => Array<number>(128).fill(base)
 
 const aluno = (extra: Record<string, unknown> = {}) => ({
@@ -372,6 +383,90 @@ export const CENARIOS: Cenario[] = [
       { metodo: 'GET', caminho: '/api/financeiro/mensalidades' },
       { nome: 'instrutor', metodo: 'GET', caminho: '/api/financeiro/resumo', como: 'instrutor' },
       { nome: 'sem login', metodo: 'GET', caminho: '/api/cobrancas', como: 'nenhum' },
+    ],
+  },
+  {
+    nome: 'Sprint 6: portal do aluno, push, dashboard e keep-alive',
+    sql: [
+      `INSERT INTO alunos (nome, cpf, telefone, plano_id, data_inicio, ativo, faixa, graus, data_ultima_graduacao, graduacao_conferida) VALUES
+         ('Ana', '12345678909', '24999990000', 1, '2026-01-01', true, 'AZUL', 1, '2026-01-05', true),
+         ('Bruno', '11144477735', NULL, 2, '2026-01-01', false, 'BRANCA', 0, NULL, false),
+         ('Caio', '52998224725', NULL, 1, '2026-01-01', true, 'BRANCA', 0, NULL, true),
+         ('Caio 2', '52998224725', NULL, 1, '2026-01-01', true, 'BRANCA', 0, NULL, true)`,
+      `INSERT INTO turmas (nome) VALUES ('Adulto noite')`,
+      `INSERT INTO turma_horarios (turma_id, dia_semana, inicio, fim) VALUES (1, 2, '19:30', '21:00')`,
+      `INSERT INTO presencas (aluno_id, data, origem, turma_id, turma_horario_id, confianca) VALUES
+         (1, CURRENT_DATE, 'RECONHECIMENTO_FACIAL', 1, 1, 0.91), (1, CURRENT_DATE, 'MANUAL', NULL, NULL, NULL),
+         (1, CURRENT_DATE - 3, 'MANUAL', 1, NULL, NULL), (1, CURRENT_DATE - 40, 'MANUAL', 1, NULL, NULL),
+         (3, CURRENT_DATE, 'MANUAL', 1, NULL, NULL)`,
+      `INSERT INTO graduacoes (aluno_id, faixa_anterior, graus_anterior, faixa_nova, graus_nova, data, presencas_no_periodo, observacao) VALUES
+         (1, 'AZUL', 0, 'AZUL', 1, '2026-01-05', 30, 'interna')`,
+      `INSERT INTO mensalidades (aluno_id, competencia, valor, vencimento, status, link_pagamento) VALUES
+         (1, '2026-11-01', 150, '2026-11-10', 'PAGO', 'https://asaas.falso/i/x'),
+         (1, '2026-12-01', 150, '2026-12-10', 'PENDENTE', 'https://asaas.falso/i/y'),
+         (1, '2026-10-01', 150, '2026-10-10', 'CANCELADO', NULL),
+         (3, '2026-12-01', 150, '2026-12-10', 'PENDENTE', NULL)`,
+      `INSERT INTO cobrancas (aluno_id, tipo, forma, valor, descricao, asaas_id, status, vencimento, link_pagamento) VALUES
+         (1, 'UNICA', 'PIX', 80, 'Kimono', 'pay_a', 'PENDENTE', '2026-11-05', 'https://pagar/a'),
+         (1, 'UNICA', 'PIX', 90, 'Faixa', 'pay_b', 'PAGA', '2026-10-05', 'https://pagar/b'),
+         (1, 'UNICA', 'PIX', 50, 'Extra', 'pay_c', 'ESTORNADA', '2026-09-05', NULL),
+         (1, 'UNICA', 'PIX', 70, 'Rash', 'pay_d', 'PENDENTE', NULL, 'https://pagar/d')`,
+    ],
+    passos: [
+      { nome: 'senha errada', metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: '123.456.789-09', senha: 'errada' } },
+      { nome: 'CPF curto', metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: '123', senha: 'x' } },
+      { nome: 'em branco', metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: ' ', senha: '' } },
+      { nome: 'CPF duplicado', metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: '529.982.247-25', senha: '123456' } },
+      { metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: '123.456.789-09', senha: '123456' } },
+      { metodo: 'GET', caminho: '/api/aluno/me', como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'senha padrão', metodo: 'GET', caminho: '/api/aluno/me/mensalidades', como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'senha padrão', metodo: 'GET', caminho: '/api/aluno/me/evolucao', como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'senha padrão', metodo: 'PUT', caminho: '/api/aluno/me', corpo: { nome: 'Ana' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'validação antes', metodo: 'PUT', caminho: '/api/aluno/me', corpo: { nome: '', telefone: 'abc', email: 'x' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'igual à padrão', metodo: 'PUT', caminho: '/api/aluno/me/senha', corpo: { novaSenha: '123456' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'curta', metodo: 'PUT', caminho: '/api/aluno/me/senha', corpo: { novaSenha: 'abc' }, como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'PUT', caminho: '/api/aluno/me/senha', corpo: { senhaAtual: null, novaSenha: 'minhaSenha9' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'atual errada', metodo: 'PUT', caminho: '/api/aluno/me/senha', corpo: { senhaAtual: 'errada', novaSenha: 'outra123' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'padrão não vale mais', metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: '12345678909', senha: '123456' } },
+      { nome: 'nova senha', metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: '12345678909', senha: 'minhaSenha9' } },
+      { metodo: 'GET', caminho: '/api/aluno/me/mensalidades', como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'GET', caminho: '/api/aluno/me/cobrancas', como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'GET', caminho: '/api/aluno/me/evolucao', como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'GET', caminho: '/api/aluno/me/presencas?alunoId=3', como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'GET', caminho: '/api/aluno/me/graduacoes', como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'PUT', caminho: '/api/aluno/me', corpo: { nome: ' Ana Souza ', telefone: '(24) 98888-7777', email: 'ANA@X.COM', cpf: '000' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'aluno desativado', metodo: 'GET', caminho: '/api/aluno/me', como: { aluno: 2, nome: 'Bruno' } },
+      { nome: 'aluno inexistente', metodo: 'GET', caminho: '/api/aluno/me/cobrancas', como: { aluno: 99, nome: 'X' } },
+      { nome: 'aluno na API da equipe', metodo: 'GET', caminho: '/api/alunos', como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'equipe no portal', metodo: 'GET', caminho: '/api/aluno/me' },
+      { nome: 'sem login', metodo: 'GET', caminho: '/api/aluno/me/evolucao', como: 'nenhum' },
+      { metodo: 'GET', caminho: '/api/alunos/1/acesso' },
+      { metodo: 'GET', caminho: '/api/alunos/3/acesso' },
+      { nome: 'inexistente', metodo: 'GET', caminho: '/api/alunos/99/acesso' },
+      { nome: 'id inválido', metodo: 'GET', caminho: '/api/alunos/abc/acesso' },
+      { metodo: 'POST', caminho: '/api/alunos/1/acesso/redefinir' },
+      { nome: 'instrutor', metodo: 'POST', caminho: '/api/alunos/3/acesso/redefinir', como: 'instrutor' },
+      { nome: 'voltou à padrão', metodo: 'POST', caminho: '/api/aluno/auth/login', corpo: { cpf: '12345678909', senha: '123456' } },
+      { metodo: 'GET', caminho: '/api/push/chave', como: 'nenhum' },
+      { metodo: 'POST', caminho: '/api/push/inscricao', corpo: INSCRICAO_PUSH },
+      { nome: 'mesmo aparelho', metodo: 'POST', caminho: '/api/push/inscricao', corpo: { ...INSCRICAO_PUSH, auth: AUTH_PUSH_2 }, como: 'instrutor' },
+      { nome: 'serviço desconhecido', metodo: 'POST', caminho: '/api/push/inscricao', corpo: { ...INSCRICAO_PUSH, endpoint: 'https://malicioso.com/x' } },
+      { nome: 'http', metodo: 'POST', caminho: '/api/push/inscricao', corpo: { ...INSCRICAO_PUSH, endpoint: 'http://fcm.googleapis.com/x' } },
+      { nome: 'auth curto', metodo: 'POST', caminho: '/api/push/inscricao', corpo: { ...INSCRICAO_PUSH, auth: 'abc' } },
+      { nome: 'chave inválida', metodo: 'POST', caminho: '/api/push/inscricao', corpo: { ...INSCRICAO_PUSH, p256dh: 'a!b' } },
+      { nome: 'incompleta', metodo: 'POST', caminho: '/api/push/inscricao', corpo: { endpoint: INSCRICAO_PUSH.endpoint } },
+      { nome: 'aluno', metodo: 'POST', caminho: '/api/aluno/push/inscricao', corpo: { ...INSCRICAO_PUSH, endpoint: 'https://web.push.apple.com/abc' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'aluno na rota da equipe', metodo: 'POST', caminho: '/api/push/inscricao', corpo: INSCRICAO_PUSH, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'equipe na rota do aluno', metodo: 'POST', caminho: '/api/aluno/push/inscricao', corpo: INSCRICAO_PUSH },
+      { nome: 'de outro usuário não remove', metodo: 'POST', caminho: '/api/push/inscricao/remover', corpo: { endpoint: INSCRICAO_PUSH.endpoint } },
+      { metodo: 'POST', caminho: '/api/push/inscricao/remover', corpo: { endpoint: INSCRICAO_PUSH.endpoint }, como: 'instrutor' },
+      { metodo: 'POST', caminho: '/api/aluno/push/inscricao/remover', corpo: { endpoint: 'https://web.push.apple.com/abc' }, como: { aluno: 1, nome: 'Ana' } },
+      { nome: 'sem inscrições: nada é enviado', metodo: 'POST', caminho: '/api/push/teste' },
+      { nome: 'sem inscrições: nada é enviado', metodo: 'POST', caminho: '/api/aluno/push/teste', como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'GET', caminho: '/api/dashboard' },
+      { nome: 'aluno', metodo: 'GET', caminho: '/api/dashboard', como: { aluno: 1, nome: 'Ana' } },
+      { metodo: 'POST', caminho: '/api/keep-alive/ping' },
+      { nome: 'sem login', metodo: 'POST', caminho: '/api/keep-alive/ping', como: 'nenhum' },
     ],
   },
 ]

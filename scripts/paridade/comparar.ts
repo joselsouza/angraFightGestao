@@ -20,6 +20,7 @@ export function normalizar(v: unknown, chave = ''): unknown {
   if (typeof v === 'string') {
     if (chave === 'token' || chave === 'valor' && v.split('.').length === 3) return '<token>'
     if (chave === 'timestamp') return '<timestamp>'
+    if (chave === 'chavePublica' && /^B[A-Za-z0-9_-]{86}$/.test(v)) return '<chave-vapid>'
     if (RE_DATA_HORA.test(v)) return '<data-hora>'
     if (v.startsWith('data:image/jpeg;base64,')) return '<jpeg>'
     if (chave === 'detail' && v.includes('; ')) return v.split('; ').sort().join('; ')
