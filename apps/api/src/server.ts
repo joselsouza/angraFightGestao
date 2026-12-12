@@ -1,9 +1,11 @@
 import 'dotenv/config'
 import { pino } from 'pino'
 import { criarApp } from './app.js'
+import { criarContexto } from './contexto.js'
 import { criarDb } from './db.js'
 import { lerEnv, urlDoBanco } from './env.js'
 import { definirFuso } from './lib/tempo.js'
+import { semearAdmin } from './modules/usuario/routes.js'
 
 const env = lerEnv()
 process.env.TZ = env.APP_TIMEZONE
@@ -11,7 +13,8 @@ definirFuso(env.APP_TIMEZONE)
 
 const log = pino({ level: env.NODE_ENV === 'production' ? 'info' : 'debug' })
 const db = criarDb(urlDoBanco(env))
-const ctx = { env, db, log }
+const ctx = criarContexto(env, db, log)
+await semearAdmin(ctx)
 
 const app = criarApp(ctx)
 const servidor = app.listen(env.PORT, () => {

@@ -26,3 +26,11 @@ export class HttpErro extends Error {
 export class ValidacaoException extends Error {
   override name = 'ValidacaoException'
 }
+
+/** Erro respondido no formato padrão do Spring Boot ({timestamp, status, error, path}). */
+export class ErroPadrao extends Error {
+  override name = 'ErroPadrao'
+  constructor(readonly status: number) {
+    super(String(status))
+  }
+}

@@ -220,24 +220,36 @@ export function enumeracaoObrigatoria<const T extends readonly string[]>(valores
   return enumeracao(valores, { naoNulo: true }) as unknown as z.ZodType<T[number], unknown>
 }
 
+/** Valida um valor com outro schema e repassa os erros (com o caminho) para o contexto atual. */
+function aninhado<S extends z.ZodType>(schema: S, v: unknown, ctx: Ctx, prefixo: PropertyKey[]): z.output<S> {
+  const r = schema.safeParse(v)
+  if (r.success) return r.data
+  for (const i of r.error.issues) {
+    ctx.addIssue({ code: 'custom', message: i.message, path: [...prefixo, ...i.path] })
+  }
+  return z.NEVER
+}
+
 /** List<T>: nulo continua nulo; elemento inválido segue as regras do item. */
 export function lista<S extends z.ZodType>(item: S, r: { naoNulo?: boolean; naoVazio?: boolean } = {}) {
-  return z
-    .unknown()
-    .superRefine((v, ctx) => {
-      if (v === undefined || v === null) {
-        if (r.naoVazio) regra(ctx, MSG.naoVazio)
-        else if (r.naoNulo) regra(ctx, MSG.naoNulo)
-        return
-      }
-      if (!Array.isArray(v)) {
-        formato(ctx)
-        return
-      }
-      if (r.naoVazio && v.length === 0) regra(ctx, MSG.naoVazio)
-    })
-    .pipe(z.union([z.array(item), z.undefined(), z.null()]))
-    .transform((v) => (v ?? null) as z.output<S>[] | null)
+  return z.unknown().transform((v, ctx): z.output<S>[] | null => {
+    if (v === undefined || v === null) {
+      if (r.naoVazio) regra(ctx, MSG.naoVazio)
+      else if (r.naoNulo) regra(ctx, MSG.naoNulo)
+      return null
+    }
+    if (!Array.isArray(v)) return formato(ctx)
+    if (r.naoVazio && v.length === 0) regra(ctx, MSG.naoVazio)
+    return v.map((e, i) => aninhado(item, e, ctx, [i]))
+  })
+}
+
+/** Campos ausentes viram null, como o Jackson faz ao montar um record. */
+function completar(shape: z.ZodRawShape, v: unknown): unknown {
+  if (v === null || typeof v !== 'object' || Array.isArray(v)) return v
+  const r: Record<string, unknown> = {}
+  for (const k of Object.keys(shape)) r[k] = null
+  return { ...r, ...(v as Record<string, unknown>) }
 }
 
 /** Objeto do corpo (record Java). Corpo ausente ou que não é objeto → formato inválido. */
@@ -247,18 +259,18 @@ export function objeto<S extends z.ZodRawShape>(shape: S) {
     .superRefine((v, ctx) => {
       if (v === null || typeof v !== 'object' || Array.isArray(v)) formato(ctx)
     })
+    .transform((v) => completar(shape, v))
     .pipe(z.object(shape))
 }
 
 /** Objeto aninhado opcional (campo que pode vir nulo). */
 export function objetoOpcional<S extends z.ZodRawShape>(shape: S) {
-  return z
-    .unknown()
-    .superRefine((v, ctx) => {
-      if (v !== null && v !== undefined && (typeof v !== 'object' || Array.isArray(v))) formato(ctx)
-    })
-    .pipe(z.union([z.object(shape), z.undefined(), z.null()]))
-    .transform((v) => v ?? null)
+  const obj = z.object(shape)
+  return z.unknown().transform((v, ctx): z.output<typeof obj> | null => {
+    if (v === undefined || v === null) return null
+    if (typeof v !== 'object' || Array.isArray(v)) return formato(ctx)
+    return aninhado(obj, completar(shape, v), ctx, [])
+  })
 }
 
 /** Lê e valida o corpo; lança ValidacaoException com a mensagem no formato do Spring. */
@@ -269,5 +281,7 @@ export function lerCorpo<S extends z.ZodType>(schema: S, corpo: unknown): z.outp
   if (issues.some((i) => i.message === FORMATO_INVALIDO || i.code === 'invalid_type')) {
     throw new ValidacaoException(FORMATO_INVALIDO)
   }
-  throw new ValidacaoException(issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '))
+  const caminho = (p: PropertyKey[]) =>
+    p.reduce<string>((acc, k) => (typeof k === 'number' ? `${acc}[${k}]` : acc ? `${acc}.${String(k)}` : String(k)), '')
+  throw new ValidacaoException(issues.map((i) => `${caminho(i.path)}: ${i.message}`).join('; '))
 }

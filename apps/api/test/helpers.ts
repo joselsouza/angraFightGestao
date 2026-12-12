@@ -1,7 +1,7 @@
 import { pino } from 'pino'
 import { afterAll } from 'vitest'
 import { criarApp } from '../src/app.js'
-import type { Contexto } from '../src/contexto.js'
+import { criarContexto, type Contexto } from '../src/contexto.js'
 import { criarDb, type Db } from '../src/db.js'
 import { lerEnv, urlDoBanco } from '../src/env.js'
 
@@ -48,7 +48,7 @@ export function ambienteDeTeste(): AmbienteTeste {
   const env = lerEnv()
   const db = criarDb(urlDoBanco(env))
   const log = pino({ level: 'silent' })
-  const ctx: Contexto = { env, db, log }
+  const ctx: Contexto = criarContexto(env, db, log)
   const app = criarApp(ctx)
   afterAll(async () => {
     await db.$disconnect()
@@ -65,3 +65,23 @@ export function ambienteDeTeste(): AmbienteTeste {
     },
   }
 }
+
+/** Cria um usuário da equipe e devolve o cabeçalho Authorization com um token válido. */
+export async function loginEquipe(
+  t: AmbienteTeste,
+  perfil: 'ADMIN' | 'INSTRUTOR' = 'ADMIN',
+  email = `${perfil.toLowerCase()}@teste.com`,
+): Promise<string> {
+  const u = await t.db.usuarios.create({
+    data: { nome: `Usuário ${perfil}`, email, senha_hash: SENHA_123456, perfil },
+  })
+  return 'Bearer ' + t.ctx.tokens.gerarUsuario(u).valor
+}
+
+/** Token de aluno (escopo ALUNO). */
+export function tokenAluno(t: AmbienteTeste, aluno: { id: bigint | number; nome: string }): string {
+  return 'Bearer ' + t.ctx.tokens.gerarAluno(aluno).valor
+}
+
+/** bcrypt de "123456" (custo 4, só para testes rápidos). */
+export const SENHA_123456 = '$2a$04$Fd9RtzSeo1G3EgzSeSegrOZ.ukl0m3DNiNuX3V3/Pv2MSMS2niCEq'

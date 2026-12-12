@@ -2,19 +2,31 @@ import { STATUS_CODES } from 'node:http'
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express'
 import type { Logger } from 'pino'
 import { Prisma } from '../generated/prisma/client.js'
-import { HttpErro, NaoEncontradoException, NegocioException, ValidacaoException } from '../lib/erros.js'
+import { ErroPadrao, HttpErro, NaoEncontradoException, NegocioException, ValidacaoException } from '../lib/erros.js'
+import { offsetDateTime } from '../lib/tempo.js'
 import { FORMATO_INVALIDO } from '../lib/validacao.js'
 
 /** Resposta de erro no formato ProblemDetail (RFC 9457) que o Spring devolve. */
 export function enviarProblema(req: Request, res: Response, status: number, detail?: string | null): void {
-  const corpo: Record<string, unknown> = {
-    type: 'about:blank',
-    title: STATUS_CODES[status] ?? 'Error',
-    status,
-  }
+  const corpo: Record<string, unknown> = {}
   if (detail !== undefined && detail !== null) corpo.detail = detail
   corpo.instance = req.originalUrl.split('?')[0]
+  corpo.status = status
+  corpo.title = STATUS_CODES[status] ?? 'Error'
   res.status(status).type('application/problem+json').send(JSON.stringify(corpo))
+}
+
+/**
+ * Erro "padrão" do Spring Boot (BasicErrorController), usado quando a requisição nem chega a um
+ * controller: rota inexistente, parâmetro de caminho inválido, método não suportado.
+ */
+export function enviarErroPadrao(req: Request, res: Response, status: number): void {
+  res.status(status).json({
+    timestamp: offsetDateTime(new Date()),
+    status,
+    error: STATUS_CODES[status] ?? 'Error',
+    path: req.originalUrl.split('?')[0],
+  })
 }
 
 /** SQLSTATE classe 23 (violação de integridade), venha de onde vier no erro do Prisma/pg. */
@@ -41,6 +53,7 @@ export function tratadorDeErros(log: Logger): ErrorRequestHandler {
       return enviarProblema(req, res, 400, err.message)
     }
     if (err instanceof NaoEncontradoException) return enviarProblema(req, res, 404, err.message)
+    if (err instanceof ErroPadrao) return enviarErroPadrao(req, res, err.status)
     if (err instanceof HttpErro) return enviarProblema(req, res, err.status, err.message || null)
     const tipo = (err as { type?: string } | null)?.type
     if (tipo === 'entity.parse.failed' || tipo === 'encoding.unsupported' || tipo === 'charset.unsupported') {
@@ -64,8 +77,40 @@ export function tratadorDeErros(log: Logger): ErrorRequestHandler {
   }
 }
 
-/** Rota inexistente (o Spring responde 404 "No static resource ..."). */
+/** Rota inexistente: 404 no formato padrão do Spring Boot. */
 export const naoEncontrado: RequestHandler = (req, res) => {
-  const caminho = req.path.replace(/^\//, '')
-  enviarProblema(req, res, 404, `No static resource ${caminho}.`)
+  enviarErroPadrao(req, res, 404)
+}
+
+interface Camada {
+  route?: { methods: Record<string, boolean> }
+  handle?: { stack?: Camada[] }
+  match?: (caminho: string) => boolean
+}
+
+function metodosDoCaminho(pilha: Camada[] | undefined, caminho: string, achados: Set<string>): void {
+  for (const c of pilha ?? []) {
+    if (c.route) {
+      if (c.match?.(caminho)) {
+        for (const [m, ligado] of Object.entries(c.route.methods)) if (ligado && m !== '_all') achados.add(m.toUpperCase())
+      }
+    } else if (c.handle?.stack) {
+      metodosDoCaminho(c.handle.stack, caminho, achados)
+    }
+  }
+}
+
+/**
+ * Caminho existe com outro método → 405 + Allow (como o Spring). Precisa receber a app para
+ * olhar as rotas registradas.
+ */
+export function metodoNaoPermitido(app: { router: { stack: unknown[] } }): RequestHandler {
+  return (req, res, next) => {
+    const metodos = new Set<string>()
+    metodosDoCaminho(app.router.stack as Camada[], req.path, metodos)
+    if (metodos.has('GET')) metodos.add('HEAD')
+    if (metodos.size === 0) return next()
+    res.setHeader('Allow', [...metodos].filter((m) => m !== 'HEAD').join(', '))
+    enviarErroPadrao(req, res, 405)
+  }
 }

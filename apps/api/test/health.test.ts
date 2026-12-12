@@ -1,6 +1,6 @@
 import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { ambienteDeTeste } from './helpers.js'
+import { ambienteDeTeste, loginEquipe } from './helpers.js'
 
 const t = ambienteDeTeste()
 beforeEach(() => t.limpar())
@@ -13,9 +13,9 @@ describe('Sprint 0: fundação', () => {
   })
 
   it('banco de teste tem as 17 tabelas e os dados iniciais da V1', async () => {
-    const [{ n }] = await t.db.$queryRaw<{ n: bigint }[]>`
+    const linhas = await t.db.$queryRaw<{ n: bigint }[]>`
       SELECT count(*) AS n FROM information_schema.tables WHERE table_schema = 'public'`
-    expect(Number(n)).toBe(17)
+    expect(Number(linhas[0]!.n)).toBe(17)
     expect(await t.db.planos.count()).toBe(2)
     const preta = await t.db.regras_graduacao.findUnique({ where: { faixa: 'PRETA' } })
     expect(preta).toMatchObject({ presencas_minimas: 120, meses_minimos: 12, meses_minimos_grau: 12 })
@@ -23,17 +23,16 @@ describe('Sprint 0: fundação', () => {
 
   it('JSON malformado → 400 ProblemDetail "Dados enviados em formato inválido."', async () => {
     const r = await request(t.app)
-      .post('/api/health')
+      .post('/api/auth/login')
       .set('Content-Type', 'application/json')
       .send('{"quebrado":')
     expect(r.status).toBe(400)
     expect(r.headers['content-type']).toMatch(/application\/problem\+json/)
     expect(r.body).toEqual({
-      type: 'about:blank',
       title: 'Bad Request',
       status: 400,
       detail: 'Dados enviados em formato inválido.',
-      instance: '/api/health',
+      instance: '/api/auth/login',
     })
   })
 
@@ -53,11 +52,13 @@ describe('Sprint 0: fundação', () => {
     expect(r.headers['access-control-max-age']).toBe('3600')
   })
 
-  it('respostas de erro JSON grandes saem compactadas (gzip) e as pequenas não', async () => {
-    const grande = await request(t.app)
-      .get('/api/nao-existe-' + 'x'.repeat(1100))
-      .set('Accept-Encoding', 'gzip')
-    expect(grande.status).toBe(404)
+  it('respostas JSON grandes saem compactadas (gzip) e as pequenas não', async () => {
+    const auth = await loginEquipe(t)
+    for (let i = 0; i < 12; i++) {
+      await t.db.usuarios.create({ data: { nome: `Usuário ${i} ${'x'.repeat(60)}`, email: `u${i}@t.com`, senha_hash: 'x' } })
+    }
+    const grande = await request(t.app).get('/api/usuarios').set('Authorization', auth).set('Accept-Encoding', 'gzip')
+    expect(grande.status).toBe(200)
     expect(grande.headers['content-encoding']).toBe('gzip')
     const pequena = await request(t.app).get('/api/health').set('Accept-Encoding', 'gzip')
     expect(pequena.headers['content-encoding']).toBeUndefined()

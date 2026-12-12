@@ -5,7 +5,10 @@ import type { Contexto } from './contexto.js'
 import { corsOrigins } from './env.js'
 import { replacerJson } from './lib/json.js'
 import { corsDaApi } from './middlewares/cors.js'
-import { naoEncontrado, tratadorDeErros } from './middlewares/erros.js'
+import { metodoNaoPermitido, naoEncontrado, tratadorDeErros } from './middlewares/erros.js'
+import { seguranca } from './middlewares/seguranca.js'
+import { rotasAuth } from './modules/auth/routes.js'
+import { rotasUsuarios } from './modules/usuario/routes.js'
 import { rotasHealth } from './modules/health/routes.js'
 
 export function criarApp(ctx: Contexto): Express {
@@ -22,10 +25,14 @@ export function criarApp(ctx: Contexto): Express {
     }),
   )
   app.use('/api', ...corsDaApi(corsOrigins(ctx.env)))
+  app.use(seguranca(ctx.tokens))
   app.use(express.json({ limit: '15mb' }))
 
   app.use(rotasHealth())
+  app.use(rotasAuth(ctx))
+  app.use(rotasUsuarios(ctx))
 
+  app.use(metodoNaoPermitido(app as unknown as { router: { stack: unknown[] } }))
   app.use(naoEncontrado)
   app.use(tratadorDeErros(ctx.log))
   return app
