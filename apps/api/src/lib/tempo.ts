@@ -52,6 +52,18 @@ export function horaNoFuso(d: Date): string {
   return `${p.hour}:${p.minute}`
 }
 
+export function inicioDoDia(d: LocalDate): Date {
+  const meiaNoiteUtc = Date.parse(`${d}T00:00:00Z`)
+  const deslocamento = (instante: number) => {
+    const off = (partesNoFuso(new Date(instante)).timeZoneName ?? 'GMT').replace('GMT', '')
+    const m = /^([+-])(\d{2}):(\d{2})$/.exec(off)
+    return m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) * 60_000 : 0
+  }
+  let t = meiaNoiteUtc - deslocamento(meiaNoiteUtc)
+  t = meiaNoiteUtc - deslocamento(t)
+  return new Date(t)
+}
+
 export function offsetDateTime(d: Date): string
 export function offsetDateTime(d: Date | null | undefined): string | null
 export function offsetDateTime(d: Date | null | undefined): string | null {

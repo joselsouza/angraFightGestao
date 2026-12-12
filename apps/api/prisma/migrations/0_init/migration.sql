@@ -90,27 +90,6 @@ CREATE TABLE graduacoes (
 );
 CREATE INDEX idx_graduacoes_aluno ON graduacoes (aluno_id, data DESC);
 
-CREATE TABLE keep_alive (
-    id         BIGSERIAL PRIMARY KEY,
-    origem     VARCHAR(40) NOT NULL DEFAULT 'backend',
-    pinged_at  TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-CREATE OR REPLACE FUNCTION public.keep_alive_ping(p_origem TEXT DEFAULT 'rest')
-RETURNS TIMESTAMPTZ
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-    v_agora TIMESTAMPTZ := now();
-BEGIN
-    INSERT INTO keep_alive (origem, pinged_at) VALUES (left(coalesce(p_origem, 'rest'), 40), v_agora);
-    DELETE FROM keep_alive WHERE id NOT IN (SELECT id FROM keep_alive ORDER BY pinged_at DESC LIMIT 60);
-    RETURN v_agora;
-END;
-$$;
-
 ALTER TABLE usuarios          ENABLE ROW LEVEL SECURITY;
 ALTER TABLE planos            ENABLE ROW LEVEL SECURITY;
 ALTER TABLE alunos            ENABLE ROW LEVEL SECURITY;
@@ -118,16 +97,6 @@ ALTER TABLE mensalidades      ENABLE ROW LEVEL SECURITY;
 ALTER TABLE presencas         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE regras_graduacao  ENABLE ROW LEVEL SECURITY;
 ALTER TABLE graduacoes        ENABLE ROW LEVEL SECURITY;
-ALTER TABLE keep_alive        ENABLE ROW LEVEL SECURITY;
-
-REVOKE ALL ON FUNCTION public.keep_alive_ping(TEXT) FROM PUBLIC;
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-        EXECUTE 'GRANT EXECUTE ON FUNCTION public.keep_alive_ping(TEXT) TO anon, authenticated';
-    END IF;
-END;
-$$;
 
 INSERT INTO planos (nome, tipo, valor, descricao) VALUES
     ('Mensal Adulto', 'MENSALIDADE', 150.00, 'Plano mensal padrão'),

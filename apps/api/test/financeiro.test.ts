@@ -79,6 +79,35 @@ describe('mensalidades (port do FinanceiroAsaasTest)', () => {
     expect(again.body).toMatchObject({ criadas: 0, jaExistentes: 2 })
   })
 
+  it('exclui em lote as criadas no mês (fuso da academia), mantém as pagas e remove no Asaas', async () => {
+    await post('/api/financeiro/mensalidades/gerar')
+    await post('/api/financeiro/mensalidades/2/pagar', { formaPagamento: 'DINHEIRO' })
+    await t.db.mensalidades.updateMany({ data: { criado_em: new Date('2026-12-01T12:00:00Z') } })
+    await t.db.mensalidades.create({
+      data: { aluno_id: 2n, competencia: d('2026-11-01'), valor: 150, vencimento: d('2026-11-10'), criado_em: new Date('2026-12-01T02:59:00Z') },
+    })
+    await t.db.mensalidades.create({
+      data: { aluno_id: 2n, competencia: d('2027-01-01'), valor: 150, vencimento: d('2027-01-10'), criado_em: new Date('2026-12-31T23:00:00Z') },
+    })
+    const del = (simular: boolean) =>
+      request(t.app).delete(`/api/financeiro/mensalidades?criadasEm=2026-12&simular=${simular}`).set('Authorization', auth)
+
+    const previa = await del(true)
+    expect(previa.body).toEqual({ mes: '2026-12', simulacao: true, excluidas: 2, valor: 300, pagasMantidas: 1, falhas: [] })
+    expect(await t.db.mensalidades.count()).toBe(4)
+
+    const antes = asaas.requisicoes.length
+    const r = await del(false)
+    expect(r.status).toBe(200)
+    expect(r.body).toEqual({ mes: '2026-12', simulacao: false, excluidas: 2, valor: 300, pagasMantidas: 1, falhas: [] })
+    expect(asaas.requisicoes.slice(antes)).toEqual([expect.objectContaining({ metodo: 'DELETE', caminho: '/payments/pay_1' })])
+    const restantes = await t.db.mensalidades.findMany({ orderBy: { id: 'asc' }, select: { id: true, status: true } })
+    expect(restantes).toEqual([{ id: 2n, status: 'PAGO' }, { id: 3n, status: 'PENDENTE' }])
+
+    const invalido = await request(t.app).delete('/api/financeiro/mensalidades?criadasEm=12-2026').set('Authorization', auth)
+    expect(invalido.body.detail).toBe('Mês inválido. Use o formato AAAA-MM.')
+  })
+
   it('não gera antes do início da cobrança', async () => {
     const r = await post('/api/financeiro/mensalidades/gerar?competencia=2026-11')
     expect(r.status).toBe(400)

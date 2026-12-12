@@ -40,7 +40,12 @@ export default function Chamada() {
     return m
   }, [dados, turmaId])
 
-  const salvos = useMemo(() => new Set(daTurma.keys()), [daTurma])
+  const idsSalvos = [...daTurma.keys()].sort((x, y) => x - y).join(',')
+  const chaveSalvos = `${data}|${turmaId ?? ''}|${idsSalvos}`
+  const salvos = useMemo(() => {
+    const ids = chaveSalvos.split('|')[2]
+    return new Set(ids ? ids.split(',').map(Number) : [])
+  }, [chaveSalvos])
   useEffect(() => {
     setSelecionados(new Set(salvos))
   }, [salvos])

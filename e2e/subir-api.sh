@@ -11,6 +11,6 @@ export PORT=8181 NODE_ENV=development APP_JOBS=false
 export APP_JWT_SECRET='segredo-de-e2e-com-mais-de-32-caracteres!!'
 export APP_CORS_ORIGINS=http://localhost:4173
 export APP_ADMIN_NOME='Admin E2E' APP_ADMIN_EMAIL=admin@e2e.local APP_ADMIN_PASSWORD=admin123
-export APP_ALUNO_SENHA_PADRAO=123456
+export APP_ALUNO_SENHA_PADRAO=123456 APP_FINANCEIRO_INICIO_COBRANCA=2026-01
 export ASAAS_API_KEY= ASAAS_WEBHOOK_TOKEN=
 exec npx tsx --conditions=source src/server.ts

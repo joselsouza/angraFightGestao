@@ -1,7 +1,7 @@
 import { Router } from 'express'
 import type { Contexto } from '../../contexto.js'
 import { anoMesDe } from '../../lib/data.js'
-import { idDoCaminho, parametroAnoMes, parametroBooleano, parametroEnum } from '../../lib/http.js'
+import { idDoCaminho, parametroAnoMes, parametroAnoMesObrigatorio, parametroBooleano, parametroEnum } from '../../lib/http.js'
 import { data, enumeracao, lerCorpo, numero, objeto, texto } from '../../lib/validacao.js'
 import { FinanceiroService, FORMAS_PAGAMENTO, STATUS_MENSALIDADE, type PagamentoRequest } from './service.js'
 
@@ -37,6 +37,11 @@ export function rotasFinanceiro(ctx: Contexto): Router {
 
   r.post(`${base}/mensalidades/links`, async (req, res) => {
     res.json(await service.gerarLinks(competencia(req)))
+  })
+
+  r.delete(`${base}/mensalidades`, async (req, res) => {
+    const mes = parametroAnoMesObrigatorio(req, 'criadasEm')
+    res.json(await service.excluirCriadasNoMes(mes, parametroBooleano(req, 'simular') ?? false))
   })
 
   r.post(`${base}/mensalidades/:id/pagar`, async (req, res) => {

@@ -1,4 +1,4 @@
-import type { Cobranca, ConfigAsaas, SincronizacaoCobrancas } from '@angrafight/shared'
+import type { Cobranca, ExclusaoLoteCobrancas, ConfigAsaas, SincronizacaoCobrancas } from '@angrafight/shared'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, mensagemDeErro } from '../../lib/api'
@@ -21,6 +21,20 @@ const FILTROS: Record<Filtro, (c: Cobranca) => boolean> = {
   ENCERRADAS: (c: Cobranca) => c.status === 'ESTORNADA' || c.status === 'ENCERRADA',
 }
 
+const mesAtual = (): string => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+const mesDe = (iso: string | null): string | null => {
+  if (!iso) return null
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+const nomeMes = (m: string): string => {
+  const [a, mm] = m.split('-').map(Number) as [number, number]
+  return new Date(a, mm - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+}
+
 export default function CobrancasAvulsas() {
   const [filtro, setFiltro] = useState<Filtro>('')
   const [tipo, setTipo] = useState('')
@@ -29,6 +43,8 @@ export default function CobrancasAvulsas() {
   const [erroAcao, setErroAcao] = useState<string | null>(null)
   const [sincronizando, setSincronizando] = useState(false)
   const [ocupado, setOcupado] = useState<number | null>(null)
+  const [mesLote, setMesLote] = useState(mesAtual)
+  const [excluindoLote, setExcluindoLote] = useState(false)
 
   const { dados, erro, carregando, recarregar } = useCarregar(async () => {
     const [lista, config] = await Promise.all([api.get<Cobranca[]>('/api/cobrancas'), api.get<ConfigAsaas>('/api/cobrancas/config')])
@@ -70,6 +86,35 @@ export default function CobrancasAvulsas() {
     setOcupado(c.id); setErroAcao(null); setMsg(null)
     try { await api.del(`/api/cobrancas/${c.id}`); setMsg('Cobrança excluída.'); recarregar() } catch (e) { setErroAcao(mensagemDeErro(e)) } finally { setOcupado(null) }
   }
+  async function excluirEmitidasNoMes() {
+    if (!mesLote) return
+    const doMes = todas.filter((c) => mesDe(c.criadoEm) === mesLote)
+    const pagas = doMes.filter((c) => c.tipo === 'UNICA' && c.status === 'PAGA')
+    const alvo = doMes.filter((c) => !pagas.includes(c))
+    const recorrentes = alvo.filter((c) => c.tipo === 'RECORRENTE')
+    if (!alvo.length) {
+      setErroAcao(null)
+      setMsg(`Nenhuma cobrança a excluir entre as emitidas em ${nomeMes(mesLote)}.`)
+      return
+    }
+    const linhas = [
+      `Excluir ${alvo.length} cobrança(s) emitida(s) em ${nomeMes(mesLote)} (${brl(alvo.reduce((s, c) => s + Number(c.valor), 0))})?`,
+      '',
+      'Elas também serão removidas no Asaas e os links deixarão de funcionar.',
+    ]
+    if (recorrentes.length) linhas.push(`${recorrentes.length} delas são recorrentes: a assinatura inteira será cancelada, inclusive os meses seguintes.`)
+    if (pagas.length) linhas.push(`${pagas.length} cobrança(s) única(s) já paga(s) serão mantidas (estorno só pelo painel do Asaas).`)
+    linhas.push('', 'Essa ação não pode ser desfeita.')
+    if (!window.confirm(linhas.join('\n'))) return
+    setExcluindoLote(true); setErroAcao(null); setMsg(null)
+    try {
+      const r = await api.del<ExclusaoLoteCobrancas>(`/api/cobrancas?criadasEm=${mesLote}`)
+      setMsg(`${r.excluidas} cobrança(s) excluída(s).${r.mantidas.length ? ` ${r.mantidas.length} mantida(s) por já estarem pagas.` : ''}`)
+      if (r.falhas.length) setErroAcao(`Não foi possível excluir: ${r.falhas.join(' · ')}`)
+      recarregar()
+    } catch (e) { setErroAcao(mensagemDeErro(e)) } finally { setExcluindoLote(false) }
+  }
+
 
   return (
     <>
@@ -117,6 +162,15 @@ export default function CobrancasAvulsas() {
           <select id="tp" className="input" value={tipo} onChange={(e) => setTipo(e.target.value)}>
             <option value="">Todos</option><option value="UNICA">Única</option><option value="RECORRENTE">Recorrente</option>
           </select>
+        </div>
+        <div className="campo">
+          <label htmlFor="mes-lote">Excluir emitidas em</label>
+          <div className="linha" style={{ gap: 6 }}>
+            <input id="mes-lote" className="input" type="month" value={mesLote} onChange={(e) => setMesLote(e.target.value)} />
+            <button className="btn btn-secundario" onClick={excluirEmitidasNoMes} disabled={excluindoLote || !mesLote || !dados}>
+              {excluindoLote ? <Spinner /> : 'Excluir'}
+            </button>
+          </div>
         </div>
       </div>
 

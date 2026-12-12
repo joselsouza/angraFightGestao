@@ -98,6 +98,27 @@ describe('cobranças (port do CobrancaServiceTest)', () => {
     expect(asaas.requisicoes.at(-1)).toMatchObject({ metodo: 'DELETE', caminho: '/payments/pay_2' })
   })
 
+  it('exclui em lote as cobranças criadas no mês e mantém a única já paga', async () => {
+    await criar(req('UNICA', '12345678909'))
+    await criar(req('UNICA', null))
+    await criar(req('RECORRENTE', null))
+    await criar(req('UNICA', null))
+    await fetch(`${URL_FALSO}/__falso/pagar/pay_1`, { method: 'POST', body: '{"paymentDate":"2026-11-12"}' })
+    await request(t.app).post('/api/cobrancas/1/sincronizar').set('Authorization', auth)
+    await t.db.cobrancas.updateMany({ data: { criado_em: new Date('2026-11-11T12:00:00Z') } })
+    await t.db.cobrancas.update({ where: { id: 4n }, data: { criado_em: new Date('2026-11-01T02:00:00Z') } })
+
+    const lista = await request(t.app).get('/api/cobrancas').set('Authorization', auth)
+    expect(lista.body.find((c: { id: number }) => c.id === 1).criadoEm).toBe('2026-11-11T09:00:00-03:00')
+
+    const antes = asaas.requisicoes.length
+    const r = await request(t.app).delete('/api/cobrancas?criadasEm=2026-11').set('Authorization', auth)
+    expect(r.status).toBe(200)
+    expect(r.body).toEqual({ excluidas: 2, mantidas: ['Fulano de Tal: já paga (estorno só pelo painel do Asaas)'], falhas: [] })
+    expect(asaas.requisicoes.slice(antes).map((q) => `${q.metodo} ${q.caminho}`)).toEqual(['DELETE /payments/pay_2', 'DELETE /subscriptions/sub_1'])
+    expect((await t.db.cobrancas.findMany({ orderBy: { id: 'asc' }, select: { id: true } })).map((c) => c.id)).toEqual([1n, 4n])
+  })
+
   it('aluno com responsável é cobrado no nome e CPF do responsável; irmãos usam o mesmo cliente', async () => {
     const r = await t.db.responsaveis.create({
       data: { nome: 'Poliana Machado', cpf: '09022921700', telefone: '(24) 99969-0100', email: 'poliana@exemplo.com' },

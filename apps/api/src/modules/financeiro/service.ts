@@ -1,10 +1,10 @@
 import { Prisma } from '../../generated/prisma/client.js'
 import type { Contexto } from '../../contexto.js'
 import type { Db } from '../../db.js'
-import { compararDatas, dataDoBanco, dataParaBanco, de, diasNoMes, type AnoMes, type LocalDate } from '../../lib/data.js'
+import { compararDatas, dataDoBanco, dataParaBanco, de, diasNoMes, inicioDoAnoMes, somarMeses, type AnoMes, type LocalDate } from '../../lib/data.js'
 import { NaoEncontradoException, NegocioException } from '../../lib/erros.js'
 import { num } from '../../lib/json.js'
-import { hoje } from '../../lib/tempo.js'
+import { hoje, inicioDoDia } from '../../lib/tempo.js'
 import { nomeAcademia } from '../../env.js'
 import { cpfOuNull } from '../aluno/documentos.js'
 import { AsaasCobrador, type Situacao } from '../cobranca/cobrador.js'
@@ -418,6 +418,38 @@ export class FinanceiroService {
     m.link = null
     await this.salvar(m)
     return mensalidadeResponse(m, this.hoje())
+  }
+
+  async excluirCriadasNoMes(mes: AnoMes, simular: boolean) {
+    const primeiro = inicioDoAnoMes(mes)
+    const linhas = await this.db.mensalidades.findMany({
+      where: { criado_em: { gte: inicioDoDia(primeiro), lt: inicioDoDia(somarMeses(primeiro, 1)) } },
+      include: { alunos: { select: { nome: true } } },
+      orderBy: { id: 'asc' },
+    })
+    let excluidas = 0
+    let pagasMantidas = 0
+    let valor = new Prisma.Decimal(0)
+    const falhas: string[] = []
+    for (const m of linhas) {
+      if (m.status === 'PAGO') {
+        pagasMantidas++
+        continue
+      }
+      try {
+        if (!simular) {
+          if (m.asaas_pagamento_id !== null) await this.cobrador.excluir(m.asaas_pagamento_id)
+          await this.db.mensalidades.delete({ where: { id: m.id } })
+        }
+        excluidas++
+        valor = valor.plus(m.valor)
+      } catch (e) {
+        const motivo = e instanceof Error ? e.message : String(e)
+        this.ctx.log.warn(`Falha ao excluir a mensalidade ${m.id} em lote: ${motivo}`)
+        falhas.push(`${m.alunos.nome}: ${motivo}`)
+      }
+    }
+    return { mes, simulacao: simular, excluidas, valor: Number(valor), pagasMantidas, falhas }
   }
 
   async cancelar(id: bigint) {

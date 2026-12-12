@@ -142,7 +142,7 @@ test('graduação: dar grau e ver no histórico', async () => {
   await expect(page.getByRole('row', { name: /Joe Biden/ })).toBeVisible()
 })
 
-test('mensalidades: gerar o mês e receber', async () => {
+test('mensalidades: gerar o mês, receber e excluir em lote', async () => {
   await page.goto('/financeiro/mensalidades')
   await expect(page.getByText(/Integração com o Asaas ainda não configurada/)).toBeVisible()
   await page.getByRole('button', { name: 'Gerar mensalidades do mês' }).click()
@@ -157,6 +157,17 @@ test('mensalidades: gerar o mês e receber', async () => {
   await expect(page.getByRole('row', { name: /Barack Obama/ }).getByText('Pago', { exact: true })).toBeVisible()
   const emAberto = new Date().getDate() > 10 ? 'Atrasado' : 'Pendente'
   await expect(page.getByRole('row', { name: /Joe Biden/ }).getByText(emAberto, { exact: true })).toBeVisible()
+
+  let confirmacao = ''
+  page.once('dialog', (d) => {
+    confirmacao = d.message()
+    void d.accept()
+  })
+  await page.getByRole('button', { name: 'Excluir', exact: true }).click()
+  await expect(page.getByText('1 mensalidade(s) excluída(s). 1 paga(s) mantida(s).')).toBeVisible()
+  expect(confirmacao).toContain('Excluir 1 mensalidade(s) emitida(s)')
+  await expect(page.getByRole('row', { name: /Joe Biden/ })).toHaveCount(0)
+  await expect(page.getByRole('row', { name: /Barack Obama/ }).getByText('Pago', { exact: true })).toBeVisible()
 })
 
 test('portal do aluno: primeiro acesso, financeiro, presenças e graduações', async () => {

@@ -281,6 +281,15 @@ export interface LinksResponse {
   falhas: string[]
 }
 
+export interface ExclusaoLoteMensalidades {
+  mes: string
+  simulacao: boolean
+  excluidas: number
+  valor: number
+  pagasMantidas: number
+  falhas: string[]
+}
+
 export interface GeracaoResponse {
   competencia: string
   criadas: number
@@ -334,6 +343,13 @@ export interface Cobranca {
   atualizadoEm: DataHoraISO | null
   responsavelNome: string | null
   responsavelTelefone: string | null
+  criadoEm: DataHoraISO | null
+}
+
+export interface ExclusaoLoteCobrancas {
+  excluidas: number
+  mantidas: string[]
+  falhas: string[]
 }
 
 export interface CobrancaRequest {

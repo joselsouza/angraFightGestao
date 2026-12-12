@@ -1,4 +1,4 @@
-import type { ConfigAsaas, FormaPagamento, GeracaoResponse, LinksResponse, Mensalidade, ResumoFinanceiro, SincronizacaoAsaas, StatusMensalidade } from '@angrafight/shared'
+import type { ConfigAsaas, ExclusaoLoteMensalidades, FormaPagamento, GeracaoResponse, LinksResponse, Mensalidade, ResumoFinanceiro, SincronizacaoAsaas, StatusMensalidade } from '@angrafight/shared'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { api, qs, comoErro, mensagemDeErro } from '../../lib/api'
@@ -84,7 +84,8 @@ export default function Mensalidades() {
   const [msg, setMsg] = useState<string | null>(null)
   const [erroAcao, setErroAcao] = useState<string | null>(null)
   const [gerando, setGerando] = useState(false)
-  const [ocupado, setOcupado] = useState<'links' | 'sincronizar' | null>(null)
+  const [ocupado, setOcupado] = useState<'links' | 'sincronizar' | 'lote' | null>(null)
+  const [mesLote, setMesLote] = useState(mesAtual())
 
   const { dados, erro, carregando, recarregar } = useCarregar(async () => {
     const [lista, resumo, config] = await Promise.all([
@@ -135,6 +136,31 @@ export default function Mensalidades() {
     } catch (e) { setErroAcao(mensagemDeErro(e)) } finally { setOcupado(null) }
   }
 
+  async function excluirEmitidasNoMes() {
+    if (!mesLote) return
+    setOcupado('lote'); setMsg(null); setErroAcao(null)
+    try {
+      const url = (simular: boolean) => `/api/financeiro/mensalidades${qs({ criadasEm: mesLote, simular })}`
+      const prev = await api.del<ExclusaoLoteMensalidades>(url(true))
+      if (!prev.excluidas) {
+        setMsg(`Nenhuma mensalidade a excluir entre as emitidas em ${competenciaLabel(mesLote)}.`)
+        return
+      }
+      const linhas = [
+        `Excluir ${prev.excluidas} mensalidade(s) emitida(s) em ${competenciaLabel(mesLote)} (${brl(prev.valor)})?`,
+        '',
+        'Elas também serão removidas no Asaas e os links deixarão de funcionar.',
+      ]
+      if (prev.pagasMantidas) linhas.push(`${prev.pagasMantidas} já paga(s) serão mantidas (estorne antes, se precisar).`)
+      linhas.push('', 'Essa ação não pode ser desfeita.')
+      if (!window.confirm(linhas.join('\n'))) return
+      const r = await api.del<ExclusaoLoteMensalidades>(url(false))
+      setMsg(`${r.excluidas} mensalidade(s) excluída(s).${r.pagasMantidas ? ` ${r.pagasMantidas} paga(s) mantida(s).` : ''}`)
+      if (r.falhas.length) setErroAcao(`Não foi possível excluir: ${r.falhas.join(' · ')}`)
+      recarregar()
+    } catch (e) { setErroAcao(mensagemDeErro(e)) } finally { setOcupado(null) }
+  }
+
   async function acao(m: Mensalidade, tipo: 'cancelar' | 'estornar', confirmacao?: string) {
     if (confirmacao && !window.confirm(confirmacao)) return
     setErroAcao(null)
@@ -170,6 +196,15 @@ export default function Mensalidades() {
             <option value="">Todas</option><option value="PAGO">Pagas</option>
             <option value="PENDENTE">Pendentes (no prazo)</option><option value="ATRASADO">Atrasadas</option>
           </select>
+        </div>
+        <div className="campo">
+          <label htmlFor="mes-lote">Excluir emitidas em</label>
+          <div className="linha" style={{ gap: 6 }}>
+            <input id="mes-lote" className="input" type="month" value={mesLote} onChange={(e) => setMesLote(e.target.value)} />
+            <button className="btn btn-secundario" onClick={excluirEmitidasNoMes} disabled={ocupado !== null || !mesLote}>
+              {ocupado === 'lote' ? <Spinner /> : 'Excluir'}
+            </button>
+          </div>
         </div>
       </div>
 
