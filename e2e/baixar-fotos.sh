@@ -1,6 +1,4 @@
 #!/bin/sh
-# Baixa retratos oficiais de DOMÍNIO PÚBLICO (Wikimedia Commons) para os testes de reconhecimento
-# facial e monta a "foto da turma" (3 pessoas lado a lado). Ficam em .local/e2e-fotos (fora do git).
 set -e
 cd "$(dirname "$0")/.."
 D=.local/e2e-fotos

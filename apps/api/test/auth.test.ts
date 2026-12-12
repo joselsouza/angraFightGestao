@@ -54,7 +54,6 @@ describe('POST /api/auth/login', () => {
   })
 
   it('senha criada pelo Java (BCrypt $2a$ do Spring) continua valendo no login', async () => {
-    // hash de "admin123" gravado pelo AdminSeeder do back-end Java
     await t.db.usuarios.create({
       data: { nome: 'Admin', email: 'admin@teste.com', senha_hash: '$2a$10$HJ6WYr/jYvY73Jsc8foCy.hXCqHI3A.XAZDK9wRvFwSECCIM7vYia', perfil: 'ADMIN' },
     })

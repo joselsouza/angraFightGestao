@@ -9,7 +9,6 @@ import { useAvisoSaida } from '../../components/useAvisoSaida'
 import Icon from '../../components/Icon'
 import BarraGraduacao, { projetar } from '../../components/BarraGraduacao'
 
-/** Aluno na lista a salvar: reconhecido na foto ou adicionado à mão. */
 interface ItemLista {
   alunoId: number
   alunoNome: string
@@ -21,7 +20,6 @@ interface ItemLista {
   confianca?: number
 }
 
-/** Foto analisada, com os rostos achados e quem foi reconhecido em cada um. */
 interface FotoAnalisada {
   dataUrl: string
   width: number

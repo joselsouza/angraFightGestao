@@ -1,7 +1,6 @@
 import { api, comoErro } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 
-/** GET do portal: um 403 significa que o aluno ainda usa a senha padrão. */
 export function useApiAluno() {
   const { atualizarUsuario } = useAuth()
   return async <T,>(url: string): Promise<T> => {

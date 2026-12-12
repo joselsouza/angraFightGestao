@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs'
 import pg from 'pg'
 import { exigirBancoLocal } from '../src/env.js'
 
-/** Recria o schema do banco de TESTE (sempre local) a partir da migration-base. */
 export default async function setup(): Promise<void> {
   const url = process.env.TEST_DB_URL ?? 'postgresql://postgres@localhost:54329/angrafight_test'
   exigirBancoLocal(url)

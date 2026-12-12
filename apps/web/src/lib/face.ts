@@ -14,7 +14,6 @@ interface MotorWorker extends Motor {
   encerrar: () => void
 }
 
-/** Mensagens que o worker devolve (ver face.worker.ts). */
 type RespostaWorker = { tipo: 'vivo' } | { tipo?: undefined; id: number; ok: true; resultado: unknown } | { tipo?: undefined; id: number; ok: false; erro: string }
 
 interface Pendente {

@@ -60,7 +60,6 @@ export function rotasUsuarios(ctx: Contexto): Router {
         perfil: corpo.perfil ?? 'INSTRUTOR',
       },
     })
-    // O Java não relê a entidade depois do insert: criado_em (gerado pelo banco) volta nulo.
     res.status(201).json({ ...usuarioResponse(u), criadoEm: null })
   })
 
@@ -87,7 +86,6 @@ export function rotasUsuarios(ctx: Contexto): Router {
   return r
 }
 
-/** AdminSeeder: cria o administrador na primeira subida, se ainda não existir. */
 export async function semearAdmin(ctx: Contexto): Promise<void> {
   const { APP_ADMIN_EMAIL: email, APP_ADMIN_NOME: nome, APP_ADMIN_PASSWORD: senha } = ctx.env
   const existe = await ctx.db.usuarios.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } })

@@ -5,7 +5,6 @@ export type EstadoPush = 'instalar' | 'indisponivel' | 'bloqueado' | 'ativo' | '
 
 const rotas = (perfil: PerfilPush) => (perfil === 'ALUNO' ? '/api/aluno/push' : '/api/push')
 
-/** Safari no iOS expõe `navigator.standalone` quando o app foi instalado na tela inicial. */
 type NavegadorIOS = Navigator & { standalone?: boolean }
 
 export const ehIOS = (): boolean =>

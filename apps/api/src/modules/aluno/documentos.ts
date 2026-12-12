@@ -1,6 +1,5 @@
 import { NegocioException } from '../../lib/erros.js'
 
-/** CPF (11) ou CNPJ (14) só com dígitos; vazio vira null. */
 export function cpfOuNull(valor: string | null | undefined): string | null {
   if (valor === null || valor === undefined) return null
   const d = valor.replace(/\D/g, '')

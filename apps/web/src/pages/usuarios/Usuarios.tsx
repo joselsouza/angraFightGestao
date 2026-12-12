@@ -7,7 +7,6 @@ import { data } from '../../lib/format'
 import { Cabecalho, Erro, Modal, Pessoa, Spinner, useCarregar } from '../../components/ui'
 import Icon from '../../components/Icon'
 
-/** Formulário: usuário existente (com id) ou novo. */
 interface FormUsuario {
   id?: number
   nome: string

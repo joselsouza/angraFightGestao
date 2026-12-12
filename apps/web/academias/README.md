@@ -11,7 +11,7 @@ academias/
 │   ├── logotipo.png, fonte-titulos.woff2 (+ licença)   ← opcionais
 │   └── logo.png, favicon-32.png, icon-192.png, icon-512.png,
 │       icon-maskable-512.png, apple-touch-icon.png
-└── exemplo/             ← modelo para copiar (logo provisório)
+└── <id>/                ← outra academia, mesma estrutura
 ```
 
 ## academia.json
@@ -46,9 +46,9 @@ O build para com uma mensagem clara se faltar algum campo ou imagem.
 ## Rodar e publicar
 
 ```bash
-ACADEMIA=exemplo npm run dev       # testar no computador (padrão: angrafight)
-ACADEMIA=exemplo npm run build     # gerar o site em dist/
-ACADEMIA=exemplo npm run deploy    # build + publicação no Cloudflare Pages
+ACADEMIA=<id> npm run dev       # testar no computador (padrão: angrafight)
+ACADEMIA=<id> npm run build     # gerar o site em dist/
+ACADEMIA=<id> npm run deploy    # build + publicação no Cloudflare Pages
 ```
 
 O `deploy` usa o `apiUrl` do academia.json, confere se essa URL foi embutida no site e só então
@@ -56,7 +56,7 @@ publica. Assim o site nunca sai apontando para `localhost`.
 
 ## Nova academia, passo a passo
 
-1. **Marca:** copie `academias/exemplo/` para `academias/<id>/`, troque as imagens e preencha
+1. **Marca:** copie `academias/angrafight/` para `academias/<id>/`, troque as imagens e preencha
    o `academia.json`.
 2. **Banco:** crie um projeto novo no Neon (Postgres) e crie as tabelas uma vez, a partir da raiz do
    repositório: `DB_URL=postgresql://... npm run db:migrate -w @angrafight/api`.

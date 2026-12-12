@@ -4,7 +4,6 @@ interface ImportMetaEnv {
   readonly VITE_API_URL?: string
 }
 
-/** Dados da academia escolhida no build (academia.plugin.ts). */
 declare module 'virtual:academia' {
   const academia: {
     id: string

@@ -1,11 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { RequestHandler } from 'express'
 
-/**
- * Idioma das mensagens de validação, escolhido como o Spring faz pelo Accept-Language:
- * sem cabeçalho → idioma padrão do servidor (pt); "pt-*" → português; qualquer outro (inclusive
- * "*", que o fetch envia) → inglês, o pacote base do Hibernate Validator.
- */
 export type Idioma = 'pt' | 'en'
 
 const armazenamento = new AsyncLocalStorage<Idioma>()

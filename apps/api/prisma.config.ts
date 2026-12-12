@@ -1,7 +1,6 @@
 import 'dotenv/config'
 import { defineConfig } from 'prisma/config'
 
-/** Mesmo DB_URL da API (postgresql://). DB_USER/DB_PASSWORD, se definidos, entram na URL. */
 function urlDoBanco(): string {
   const base = process.env.DB_URL ?? 'postgresql://postgres@localhost:54329/angrafight_dev'
   const url = new URL(base.replace(/^jdbc:/, ''))

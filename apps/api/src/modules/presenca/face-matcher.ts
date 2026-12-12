@@ -1,4 +1,3 @@
-/** Casamento rosto → aluno pela distância euclidiana entre vetores faciais (FaceMatcher do Java). */
 
 export interface Candidato {
   alunoId: bigint
@@ -30,10 +29,6 @@ export function distancia(a: number[], b: number[]): number {
   return Math.sqrt(soma)
 }
 
-/**
- * Pares (rosto, candidato) dentro do limite, do mais próximo ao mais distante (ordenação estável,
- * como o List.sort do Java); cada rosto e cada aluno entra em no máximo um par.
- */
 export function casar(rostos: number[][], candidatos: Candidato[], distanciaMaxima: number): Resultado {
   const pares: { rosto: number; candidato: number; distancia: number }[] = []
   rostos.forEach((rosto, r) => {

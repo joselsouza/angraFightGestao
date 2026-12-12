@@ -9,7 +9,6 @@ export interface Notificacao {
   tag: string
 }
 
-/** Quem efetivamente entrega a notificação (Web Push, na Sprint 6). */
 export interface Entregador {
   paraAluno(alunoId: number, n: Notificacao): void
   paraEquipe(n: Notificacao): void
@@ -28,7 +27,6 @@ export function dataBr(d: LocalDate): string {
   return `${dd}/${m}/${a}`
 }
 
-/** Avisos de push sobre cobranças (AvisosPush do Java): cada chave só é avisada uma vez. */
 export class AvisosPush {
   entregador: Entregador = entregadorNulo
 

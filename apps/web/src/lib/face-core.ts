@@ -1,6 +1,5 @@
 import type * as FaceApiNs from '@vladmandic/face-api'
 
-/** O módulo face-api (carregado sob demanda na página ou no worker). */
 export type FaceApi = typeof FaceApiNs
 type Tf = FaceApi['tf']
 type Tensor3D = FaceApiNs.tf.Tensor3D
@@ -13,7 +12,6 @@ const OPCOES = {
   unico: { inputSize: 416, scoreThreshold: 0.5 },
 } as const
 
-/** Imagem de entrada: ImageBitmap (worker) ou canvas (página). */
 export type ImagemEntrada = ImageBitmap | HTMLCanvasElement | OffscreenCanvas
 
 export interface Caixa {
@@ -56,7 +54,6 @@ function recortarNaBorda(box: { x: number; y: number; width: number; height: num
 
 const comoBox = (c: Caixa) => ({ x: c.x, y: c.y, width: c.w, height: c.h })
 
-/** Recorte quadrado com a mesma geometria do face-api (preenchimento em preto fora do rosto). */
 function recorteQuadrado(tf: Tf, img4: Tensor4D, lado: number, caixa: Caixa, tamanho: number) {
   const s = Math.max(caixa.w, caixa.h)
   const diff = s - Math.min(caixa.w, caixa.h)
@@ -151,7 +148,6 @@ export async function carregarRedes(faceapi: FaceApi, base = '/models'): Promise
     faceapi.nets.faceRecognitionNet.loadFromUri(base),
   ])
   const { tf } = faceapi
-  // aquece os dois tamanhos de entrada (evita a primeira análise lenta)
   for (const tipo of ['unico', 'turma'] as const) {
     const { tensor } = quadroFixo(faceapi, null, LADO[tipo])
     const img4 = tf.tidy(() => tf.cast(tf.expandDims(tensor, 0), 'float32')) as Tensor4D
@@ -169,7 +165,6 @@ export async function carregarRedes(faceapi: FaceApi, base = '/models'): Promise
 
 export { comoBox }
 
-/** Funções do motor do TensorFlow.js que as declarações do face-api não expõem. */
 interface MotorTf {
   setBackend(nome: string): Promise<boolean>
   ready(): Promise<void>

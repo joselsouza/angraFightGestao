@@ -19,7 +19,7 @@ self.addEventListener('notificationclick', (e) => {
     const janelas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     for (const j of janelas) {
       if (new URL(j.url).origin !== self.location.origin) continue
-      try { if (j.navigate) await j.navigate(url) } catch { /* navegação bloqueada: só foca a janela */ }
+      try { if (j.navigate) await j.navigate(url) } catch {}
       return j.focus()
     }
     return self.clients.openWindow(url)

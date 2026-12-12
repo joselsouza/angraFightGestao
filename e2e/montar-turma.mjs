@@ -1,5 +1,3 @@
-/* global process, URL */
-// Junta três retratos numa "foto da turma". Uso: node e2e/montar-turma.mjs <pasta>
 import { createRequire } from 'node:module'
 const sharp = createRequire(new URL('../apps/api/package.json', import.meta.url))('sharp')
 const dir = `${process.argv[2]}/`

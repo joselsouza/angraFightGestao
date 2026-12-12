@@ -1,11 +1,6 @@
 import type { Db } from '../../db.js'
 import { Prisma } from '../../generated/prisma/client.js'
 
-/**
- * Acesso às colunas pesadas do aluno (foto e vetor facial), como a entidade AlunoMidia do Java.
- * O vetor facial é lido/gravado por SQL: o Prisma trata FLOAT8[] nulo como lista vazia, e aqui
- * NULL (sem rosto) e um vetor gravado precisam continuar diferentes.
- */
 type Tx = Pick<Db, '$queryRaw' | '$executeRaw'>
 
 export interface Midia {
@@ -33,7 +28,6 @@ export async function gravarDescritor(db: Tx, id: bigint, vetor: number[] | null
   }
 }
 
-/** Vetores faciais dos alunos ativos que deram consentimento (para o reconhecimento). */
 export async function descritoresReconheciveis(db: Tx): Promise<{ id: bigint; vetor: number[] }[]> {
   const linhas = await db.$queryRaw<{ id: bigint; face_descriptor: number[] }[]>(Prisma.sql`
     SELECT id, face_descriptor FROM alunos

@@ -56,7 +56,6 @@ export function rotasTurmas(ctx: Contexto): Router {
     res.status(204).end()
   })
 
-  /** Portal do aluno: turmas ativas com a grade de horários. */
   r.get('/api/aluno/turmas', async (_req, res) => {
     res.json(await service.listarAtivas())
   })

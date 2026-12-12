@@ -124,7 +124,6 @@ export class GraduacaoService {
     return { faixa: r.faixa, presencasMinimas: r.presencas_minimas, mesesMinimos: r.meses_minimos, mesesMinimosGrau: r.meses_minimos_grau }
   }
 
-  /** Dias distintos de treino desde a data (inclusive). */
   private async diasDeTreinoDesde(db: Pick<Db, 'presencas'>, alunoId: bigint, desde: LocalDate): Promise<number> {
     const datas = await db.presencas.findMany({
       where: { aluno_id: alunoId, data: { gte: dataParaBanco(desde) } },

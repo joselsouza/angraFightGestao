@@ -1,7 +1,6 @@
 import * as faceapi from '@vladmandic/face-api'
 import { analisar, carregarRedes, motorTf, type ImagemEntrada } from './face-core'
 
-/** Escopo do worker (o tsconfig inclui a lib DOM, então tipamos o essencial). */
 const escopo = self as unknown as {
   postMessage: (msg: unknown) => void
   onmessage: ((e: MessageEvent<Mensagem>) => void) | null
@@ -14,7 +13,6 @@ const naoDisponivel = (): never => {
   throw new Error('não disponível no worker')
 }
 faceapi.env.setEnv({
-  // o face-api aceita os equivalentes do OffscreenCanvas no worker
   Canvas: OffscreenCanvas as unknown as typeof HTMLCanvasElement,
   CanvasRenderingContext2D: escopo.OffscreenCanvasRenderingContext2D as typeof CanvasRenderingContext2D,
   Image: class {} as unknown as typeof HTMLImageElement,

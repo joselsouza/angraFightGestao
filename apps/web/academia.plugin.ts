@@ -21,7 +21,6 @@ interface FonteTitulos {
   escala: number
 }
 
-/** Formato de academias/<id>/academia.json. */
 interface AcademiaJson {
   nome?: string
   nomeCompleto?: string

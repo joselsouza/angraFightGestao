@@ -2,7 +2,6 @@ import type { SituacaoGraduacao, StatusGraduacao } from '@angrafight/shared'
 import { Link } from 'react-router-dom'
 import { data as fmtData, nomeFaixa } from '../lib/format'
 
-/** Status de graduação; `previa` marca a projeção da chamada ainda não salva. */
 export type StatusBarra = StatusGraduacao & { previa?: number }
 
 export const SITUACOES: Record<SituacaoGraduacao, { rotulo: string; selo: string }> = {

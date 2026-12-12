@@ -9,7 +9,6 @@ interface Janela {
   inicio: number
 }
 
-/** Limite de tentativas de login por CPF, em memória (TentativasLogin do Java). */
 export class TentativasLogin {
   private porCpf = new Map<string, Janela>()
 

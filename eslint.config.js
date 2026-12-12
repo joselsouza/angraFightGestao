@@ -12,9 +12,9 @@ export default tseslint.config(
   {
     rules: {
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      'no-empty': ['error', { allowEmptyCatch: true }],
     },
   },
-  // Front-end (React): regras dos hooks, como no oxlint do front-end atual.
   {
     files: ['apps/web/src/**/*.{ts,tsx}', 'apps/web/test/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
@@ -29,7 +29,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.serviceworker },
   },
   {
-    files: ['apps/web/scripts/**/*.mjs', 'apps/web/*.ts'],
+    files: ['apps/web/scripts/**/*.mjs', 'apps/web/*.ts', 'e2e/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
 )

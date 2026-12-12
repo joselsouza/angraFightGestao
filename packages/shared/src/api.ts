@@ -1,8 +1,3 @@
-/**
- * Formatos JSON da API (iguais aos do back-end Java), usados pelo front-end para tipar as
- * chamadas. Datas chegam como texto: LocalDate "AAAA-MM-DD", hora "HH:mm:ss",
- * data-hora ISO-8601 com fuso.
- */
 import type {
   CicloCobranca,
   Faixa,
@@ -17,14 +12,10 @@ import type {
   TipoPlano,
 } from './enums.js'
 
-/** "AAAA-MM-DD". */
 export type DataISO = string
-/** "HH:mm:ss". */
 export type HoraISO = string
-/** Data-hora ISO-8601 com fuso. */
 export type DataHoraISO = string
 
-/** Corpo de erro (ProblemDetail do Spring). */
 export interface Problema {
   type?: string
   title: string
@@ -32,8 +23,6 @@ export interface Problema {
   detail?: string
   instance?: string
 }
-
-// Autenticação e usuários ---------------------------------------------------
 
 export interface LoginResponse {
   token: string
@@ -65,8 +54,6 @@ export interface UsuarioRequest {
   perfil: Perfil
   ativo?: boolean | null
 }
-
-// Planos e turmas -----------------------------------------------------------
 
 export interface Plano {
   id: number
@@ -115,8 +102,6 @@ export interface TurmaRequest {
   horarios: { id?: number | null; diaSemana: number; inicio: string; fim: string }[]
 }
 
-// Alunos --------------------------------------------------------------------
-
 export interface Responsavel {
   id: number
   nome: string
@@ -157,8 +142,6 @@ export interface SituacaoAcesso {
   senhaAlteradaEm: DataHoraISO | null
   ultimoLogin: DataHoraISO | null
 }
-
-// Presença ------------------------------------------------------------------
 
 export interface Presenca {
   id: number
@@ -223,8 +206,6 @@ export interface TotalDia {
   total: number
 }
 
-// Graduação -----------------------------------------------------------------
-
 export type SituacaoGraduacao = 'AGUARDANDO_TEMPO' | 'PODE_RECEBER_GRAU' | 'APTO_EXAME_FAIXA' | 'EXAME_AGENDADO' | 'EM_CONFERENCIA'
 
 export interface RegraGraduacao {
@@ -274,8 +255,6 @@ export interface Graduacao {
   planoNovo: string | null
   avisoPlano: string | null
 }
-
-// Financeiro ----------------------------------------------------------------
 
 export interface Mensalidade {
   id: number
@@ -381,8 +360,6 @@ export interface SincronizacaoCobrancas {
   falhas: string[]
 }
 
-// Dashboard -----------------------------------------------------------------
-
 export interface Dashboard {
   alunosAtivos: number
   bolsistas: number
@@ -392,8 +369,6 @@ export interface Dashboard {
   financeiroMes: ResumoFinanceiro
   presencasUltimos14Dias: TotalDia[]
 }
-
-// Portal do aluno -----------------------------------------------------------
 
 export interface LoginAlunoResponse {
   token: string

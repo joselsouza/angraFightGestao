@@ -81,7 +81,6 @@ export default function Layout({ menu = MENU }: { menu?: GrupoMenu[] }) {
       try {
         localStorage.setItem(CHAVE_FIXO, v ? '0' : '1')
       } catch {
-        /* armazenamento indisponível */
       }
       return !v
     })

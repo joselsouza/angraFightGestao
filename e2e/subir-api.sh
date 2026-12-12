@@ -1,6 +1,4 @@
 #!/bin/sh
-# API Node para os testes E2E: recria o banco LOCAL angrafight_e2e e sobe na porta 8181.
-# Nunca aponta para produção: o host do banco é fixo em localhost.
 set -e
 cd "$(dirname "$0")/.."
 PG="psql -h localhost -p 54329 -U postgres"

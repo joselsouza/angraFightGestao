@@ -10,7 +10,6 @@ datasource db {
   provider = "postgresql"
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model aluno_acessos {
   aluno_id          BigInt    @id
   senha_hash        String?   @db.VarChar(100)
@@ -19,9 +18,6 @@ model aluno_acessos {
   alunos            alunos    @relation(fields: [aluno_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model alunos {
   id                      BigInt            @id @default(autoincrement())
   nome                    String            @db.VarChar(120)
@@ -60,8 +56,6 @@ model alunos {
   @@index([responsavel_id], map: "idx_alunos_responsavel")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model cobrancas {
   id                 BigInt    @id @default(autoincrement())
   aluno_id           BigInt
@@ -86,7 +80,6 @@ model cobrancas {
   @@index([status, vencimento], map: "idx_cobrancas_vencimento")
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model graduacoes {
   id                   BigInt   @id @default(autoincrement())
   aluno_id             BigInt
@@ -103,15 +96,12 @@ model graduacoes {
   @@index([aluno_id, data(sort: Desc)], map: "idx_graduacoes_aluno")
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model keep_alive {
   id        BigInt   @id @default(autoincrement())
   origem    String   @default("backend") @db.VarChar(40)
   pinged_at DateTime @default(now()) @db.Timestamptz(6)
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model mensalidades {
   id                 BigInt    @id @default(autoincrement())
   aluno_id           BigInt
@@ -132,8 +122,6 @@ model mensalidades {
   @@index([status, vencimento], map: "idx_mensalidades_status")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model plano_faixas {
   faixa    String @db.VarChar(20)
   plano_id BigInt
@@ -143,8 +131,6 @@ model plano_faixas {
   @@index([faixa], map: "idx_plano_faixas_faixa")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model planos {
   id           BigInt         @id @default(autoincrement())
   nome         String         @db.VarChar(80)
@@ -157,8 +143,6 @@ model planos {
   plano_faixas plano_faixas[]
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model presencas {
   id               BigInt          @id @default(autoincrement())
   aluno_id         BigInt
@@ -177,14 +161,11 @@ model presencas {
   @@index([turma_id, data], map: "idx_presencas_turma")
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model push_avisos_enviados {
   chave      String   @id @db.VarChar(120)
   enviado_em DateTime @default(now()) @db.Timestamptz(6)
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model push_chaves {
   id        Int      @id @default(1) @db.SmallInt
   publica   String   @db.VarChar(120)
@@ -192,8 +173,6 @@ model push_chaves {
   criado_em DateTime @default(now()) @db.Timestamptz(6)
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model push_inscricoes {
   id           BigInt    @id @default(autoincrement())
   endpoint     String    @unique
@@ -209,8 +188,6 @@ model push_inscricoes {
   @@index([aluno_id], map: "idx_push_inscricoes_aluno")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model regras_graduacao {
   id                 BigInt   @id @default(autoincrement())
   faixa              String   @unique @db.VarChar(20)
@@ -220,8 +197,6 @@ model regras_graduacao {
   meses_minimos_grau Int      @default(0)
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains an expression index which requires additional setup for migrations. Visit https://pris.ly/d/expression-indexes for more info.
 model responsaveis {
   id                BigInt    @id @default(autoincrement())
   nome              String    @db.VarChar(120)
@@ -244,8 +219,6 @@ model responsaveis {
   @@index([cpf], map: "idx_responsaveis_cpf")
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model turma_horarios {
   id         BigInt      @id @default(autoincrement())
   turma_id   BigInt
@@ -258,7 +231,6 @@ model turma_horarios {
   @@index([turma_id], map: "idx_turma_horarios_turma")
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model turmas {
   id             BigInt           @id @default(autoincrement())
   nome           String           @db.VarChar(80)
@@ -270,8 +242,6 @@ model turmas {
   turma_horarios turma_horarios[]
 }
 
-/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model usuarios {
   id              BigInt            @id @default(autoincrement())
   nome            String            @db.VarChar(120)

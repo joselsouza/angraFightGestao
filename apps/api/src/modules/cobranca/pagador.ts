@@ -13,10 +13,6 @@ export interface Responsavel {
   asaasCustomerId: string | null
 }
 
-/**
- * O aluno como entidade editável (como o JPA fazia): o cobrador altera CPF, e-mail e o
- * cliente no Asaas e `salvarPagador` grava só o que mudou.
- */
 export interface AlunoPagador {
   id: bigint
   nome: string
@@ -82,7 +78,6 @@ export async function salvarPagador(tx: Tx, a: AlunoPagador): Promise<void> {
   })
 }
 
-/** LocalDate.parse(iso.substring(0, 10)); vazio → null. */
 export function dataAsaas(iso: string | null | undefined): LocalDate | null {
   if (iso === null || iso === undefined || iso.trim() === '') return null
   const s = iso.substring(0, 10)

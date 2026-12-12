@@ -6,7 +6,6 @@ import { ErroPadrao, HttpErro, NaoEncontradoException, NegocioException, Validac
 import { offsetDateTime } from '../lib/tempo.js'
 import { FORMATO_INVALIDO } from '../lib/validacao.js'
 
-/** Resposta de erro no formato ProblemDetail (RFC 9457) que o Spring devolve. */
 export function enviarProblema(req: Request, res: Response, status: number, detail?: string | null): void {
   const corpo: Record<string, unknown> = {}
   if (detail !== undefined && detail !== null) corpo.detail = detail
@@ -16,10 +15,6 @@ export function enviarProblema(req: Request, res: Response, status: number, deta
   res.status(status).type('application/problem+json').send(JSON.stringify(corpo))
 }
 
-/**
- * Erro "padrão" do Spring Boot (BasicErrorController), usado quando a requisição nem chega a um
- * controller: rota inexistente, parâmetro de caminho inválido, método não suportado.
- */
 export function enviarErroPadrao(req: Request, res: Response, status: number): void {
   res.status(status).json({
     timestamp: offsetDateTime(new Date()),
@@ -29,10 +24,6 @@ export function enviarErroPadrao(req: Request, res: Response, status: number): v
   })
 }
 
-/**
- * Erros que o Spring traduz para DataIntegrityViolationException (→ 409): SQLSTATE das classes
- * 22 (dado inválido, ex.: número fora do limite) e 23 (violação de restrição).
- */
 function ehViolacaoDeIntegridade(e: unknown): boolean {
   if (e instanceof Prisma.PrismaClientKnownRequestError) {
     if (['P2000', 'P2002', 'P2003', 'P2004', 'P2011', 'P2014', 'P2020'].includes(e.code)) return true
@@ -80,7 +71,6 @@ export function tratadorDeErros(log: Logger): ErrorRequestHandler {
   }
 }
 
-/** Rota inexistente: 404 no formato padrão do Spring Boot. */
 export const naoEncontrado: RequestHandler = (req, res) => {
   enviarErroPadrao(req, res, 404)
 }
@@ -103,10 +93,6 @@ function metodosDoCaminho(pilha: Camada[] | undefined, caminho: string, achados:
   }
 }
 
-/**
- * Caminho existe com outro método → 405 + Allow (como o Spring). Precisa receber a app para
- * olhar as rotas registradas.
- */
 export function metodoNaoPermitido(app: { router: { stack: unknown[] } }): RequestHandler {
   return (req, res, next) => {
     const metodos = new Set<string>()

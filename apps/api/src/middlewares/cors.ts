@@ -1,10 +1,6 @@
 import cors from 'cors'
 import type { RequestHandler } from 'express'
 
-/**
- * CORS igual ao do SecurityConfig: só para /api/**, origens configuradas, métodos e cabeçalhos
- * fixos, cache de 1h. Origem não permitida → 403 "Invalid CORS request" (como o Spring).
- */
 export function corsDaApi(origens: string[]): RequestHandler[] {
   const permitidas = new Set(origens)
   const recusar: RequestHandler = (req, res, next) => {

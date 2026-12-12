@@ -9,7 +9,6 @@ const vetor = (b: number) => Array<number>(128).fill(b)
 
 beforeEach(async () => {
   await t.limpar()
-  // "Hoje" fixo: 12/12/2026 10h em São Paulo
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date('2026-12-12T13:00:00Z'))
   auth = await loginEquipe(t, 'INSTRUTOR')

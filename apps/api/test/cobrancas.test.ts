@@ -93,7 +93,6 @@ describe('cobranças (port do CobrancaServiceTest)', () => {
     await request(t.app).post('/api/cobrancas/1/sincronizar').set('Authorization', auth)
     const paga = await request(t.app).delete('/api/cobrancas/1').set('Authorization', auth)
     expect(paga.body.detail).toBe('Cobrança já paga não pode ser excluída. Faça o estorno pelo painel do Asaas.')
-    // pagamento antigo (mais de 3 dias) não gera aviso
     expect(await t.db.push_avisos_enviados.count({ where: { chave: { startsWith: 'pagamento:' } } })).toBe(0)
     expect((await request(t.app).delete('/api/cobrancas/2').set('Authorization', auth)).status).toBe(204)
     expect(asaas.requisicoes.at(-1)).toMatchObject({ metodo: 'DELETE', caminho: '/payments/pay_2' })
@@ -136,7 +135,6 @@ describe('cobranças (port do CobrancaServiceTest)', () => {
     const r = await request(t.app)
       .post('/api/asaas/webhook')
       .send({ event: 'PAYMENT_RECEIVED', payment: { id: 'pay_1', status: 'RECEIVED', value: 320, paymentDate: '2026-11-11' } })
-    // sem ASAAS_WEBHOOK_TOKEN configurado o webhook recusa tudo
     expect(r.status).toBe(401)
   })
 })

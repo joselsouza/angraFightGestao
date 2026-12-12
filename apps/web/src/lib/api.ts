@@ -16,14 +16,12 @@ export const tokenStore = {
     try {
       localStorage.setItem(TOKEN_KEY, t)
     } catch {
-      /* armazenamento indisponível (modo privado) */
     }
   },
   clear: (): void => {
     try {
       localStorage.removeItem(TOKEN_KEY)
     } catch {
-      /* armazenamento indisponível */
     }
   },
 }
@@ -67,7 +65,6 @@ async function request<T>(method: Metodo, path: string, body?: unknown): Promise
   return data as T
 }
 
-/** Chamadas à API; o tipo da resposta vem de @angrafight/shared (ex.: api.get<Aluno[]>('/api/alunos')). */
 export const api = {
   get: <T>(p: string) => request<T>('GET', p),
   post: <T = null>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
@@ -86,12 +83,10 @@ export function qs(params: ParametrosQuery): string {
   return str ? `?${str}` : ''
 }
 
-/** Mensagem de um erro qualquer (ApiError ou outro). */
 export function mensagemDeErro(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-/** Erro capturado num catch, como ApiError (status 0 quando não veio da API). */
 export function comoErro(e: unknown): ApiError {
   return e instanceof ApiError ? e : new ApiError(0, mensagemDeErro(e))
 }

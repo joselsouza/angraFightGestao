@@ -1,11 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 
-/**
- * Asaas falso, determinístico e local (nada sai da máquina). Guarda clientes, pagamentos e
- * assinaturas em memória e registra cada requisição recebida, para comparar o que o Java e o
- * Node enviam. Rotas de controle em /__falso/* simulam ações do pagador no painel.
- */
 export interface Requisicao {
   metodo: string
   caminho: string
@@ -35,7 +30,6 @@ export class AsaasFalso {
   private assinaturas = new Map<string, Obj>()
   private seq = { cus: 0, pay: 0, sub: 0 }
   private servidor: Server | null = null
-  /** Força uma resposta de erro na próxima chamada a um caminho (ex.: "POST /payments"). */
   falhas = new Map<string, { status: number; corpo: unknown }>()
 
   zerar(): void {
@@ -165,7 +159,6 @@ export class AsaasFalso {
     return { status: 404, corpo: {} }
   }
 
-  /** Ações de controle: pagar, vencer, estornar e gerar a próxima parcela de uma assinatura. */
   private controle(metodo: string, caminho: string, corpo: Obj): { status: number; corpo?: unknown } {
     const [, , acao, id] = caminho.split('/')
     if (metodo !== 'POST' || !acao || !id) return { status: 404 }
