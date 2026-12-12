@@ -155,3 +155,13 @@ qualquer momento.
   (`pages/portal/MinhaEvolucao.jsx`) usa `<Faixa>` sem importar o componente. A página
   `/evolucao/graduacoes` do portal do aluno quebra quando o aluno tem alguma graduação. O erro foi
   corrigido aqui, e o front-end atual continua sem alteração.
+
+## Testes no navegador (E2E)
+
+`npm run e2e` baixa retratos de domínio público (Wikimedia) para `.local/e2e-fotos`, recria o banco **local**
+`angrafight_e2e` (Postgres em localhost:54329), sobe a API Node na porta 8181 e o site (build de produção) na 4173.
+Depois percorre no Chromium: login, turma, cadastro de aluno com foto (vetor facial gerado no `face.worker`),
+chamada, reconhecimento facial da foto da turma (2 reconhecidos e 1 desconhecido), graduação, mensalidades
+(gerar e receber) e portal do aluno (primeiro acesso, financeiro, presenças e graduações).
+
+O trace do Playwright fica desligado de propósito: a gravação de snapshots trava a análise facial no worker.
