@@ -178,3 +178,29 @@ está aprendendo a stack. A ordem segue as dependências: autenticação → cad
 2. Toda rota portada ganha teste antes de a sprint ser dada como concluída.
 3. O comportamento do Java é a referência. Se uma regra parecer errada, anote para corrigir **depois** da virada, não durante.
 4. Nenhum segredo vai para o repositório. `.env.example` lista as variáveis sem valores.
+
+---
+
+## Andamento
+
+Todas as sprints concluídas no branch `gagoraro/migracao-typescript`. Nenhuma troca em produção e
+nenhum deploy foram feitos (veja o roteiro de virada no [README](README.md#virada-para-a-api-node-roteiro-não-executado)).
+
+| Sprint | Commit | Resumo |
+|---|---|---|
+| 0 | `43f9bd3` | Monorepo (npm workspaces), Express 5, Prisma 7 com migration-base igual ao Flyway, health, Postgres local |
+| 1 | `d5ba82a` | Login, JWT compatível com o Java (tokens trocáveis entre os dois), usuários, erros no formato do Spring |
+| 2 | `6d8e8bf` | Planos, turmas, alunos, responsáveis, fotos e miniaturas |
+| 3 | `d40a358` | Presença, chamada e reconhecimento facial |
+| 4 | `e7cf83b` | Regras, status, exame e registro de graduação |
+| 5 | `ce67fb1` | Mensalidades, cobranças avulsas, Asaas (com Asaas falso nos testes), webhook e jobs |
+| 6 | `5bba57a` | Portal do aluno, Web Push com `node:crypto`, dashboard e keep-alive. API Node = 100% da API Java |
+| 7 | `7c53bcd` | Front-end em TSX strict, tipos da API em `packages/shared`, testes com Vitest e Testing Library |
+| 8 | — | Paridade 271/271 com scripts no repositório, Dockerfile da API, CI no GitHub Actions, README da virada |
+
+Diferenças em relação ao plano original:
+- **Formulários com Zod no site:** não adotado. O site continua com a validação do HTML e as mensagens
+  da API, como hoje. Validar no navegador mudaria o comportamento das telas. Fica para depois da
+  virada, conforme a regra 3.
+- **Deploy no CI:** o workflow só verifica (lint, typecheck, testes, build e imagem Docker). O deploy fica
+  para quando o repositório novo existir.
