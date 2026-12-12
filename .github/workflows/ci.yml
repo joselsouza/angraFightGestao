@@ -81,7 +81,7 @@ jobs:
         run: |
           docker network create ci
           docker run -d --name pg --network ci -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=angrafight_ci postgres:17-alpine
-          until docker exec pg pg_isready -U postgres; do sleep 1; done
+          until docker exec pg pg_isready -U postgres -h 127.0.0.1; do sleep 1; done
           docker exec -i pg psql -U postgres -d angrafight_ci < apps/api/prisma/migrations/0_init/migration.sql
           docker run -d --name api --network ci -p 8080:8080 \
             -e DB_URL=postgresql://postgres@pg:5432/angrafight_ci \
