@@ -13,13 +13,21 @@ export interface Passo {
   cabecalhos?: Record<string, string>
   /** Compara só status/cabeçalhos (corpo com dados que mudam a cada execução). */
   ignorarCorpo?: boolean
+  /** A lista tem empates que o Java não ordena (ORDER BY parcial): compara sem considerar a ordem. */
+  semOrdem?: boolean
+}
+
+/** Ação de controle aplicada igual nos dois Asaas falsos (ex.: o pagador paga a cobrança). */
+export interface AcaoAsaas {
+  asaas: string
+  corpo?: unknown
 }
 
 export interface Cenario {
   nome: string
   /** SQL extra aplicado igual nos dois bancos depois do reset. */
   sql?: string[]
-  passos: Passo[]
+  passos: (Passo | AcaoAsaas)[]
 }
 
 /** Foto JPEG 300x200 em data URL, para testar a miniatura. */
@@ -179,20 +187,20 @@ export const CENARIOS: Cenario[] = [
       { nome: 'outra turma no mesmo dia', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 2, itens: [{ alunoId: 3 }] } },
       { nome: 'ontem', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: ONTEM, turmaId: 1, itens: [{ alunoId: 3 }, { alunoId: 1 }] } },
       { nome: 'troca horário e remove ausentes', metodo: 'POST', caminho: '/api/presencas/salvar', corpo: { data: HOJE, turmaId: 1, horarioId: 2, removerAusentes: true, itens: [{ alunoId: 1 }, { alunoId: 3 }] } },
-      { metodo: 'GET', caminho: '/api/presencas' },
+      { metodo: 'GET', caminho: '/api/presencas', semOrdem: true },
       { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}&fim=${HOJE}` },
       { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}&fim=${HOJE}&turmaId=1` },
       { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}` },
       { nome: 'fim antes do início', metodo: 'GET', caminho: `/api/presencas?inicio=${HOJE}&fim=${ONTEM}` },
-      { nome: 'data inválida', metodo: 'GET', caminho: '/api/presencas?inicio=2026-13-45' },
-      { nome: 'turmaId inválido', metodo: 'GET', caminho: '/api/presencas?turmaId=x' },
+      { nome: 'data inválida', metodo: 'GET', caminho: '/api/presencas?inicio=2026-13-45', semOrdem: true },
+      { nome: 'turmaId inválido', metodo: 'GET', caminho: '/api/presencas?turmaId=x', semOrdem: true },
       { metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: { turmaId: 1, rostos: [vetor(0.301), vetor(0.102), vetor(0.9), vetor(0.5)] } },
       { nome: 'dois rostos do mesmo aluno', metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: { data: ONTEM, rostos: [vetor(0.105), vetor(0.101)] } },
       { nome: 'sem rostos', metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: { rostos: [] } },
       { nome: 'rostos ausente', metodo: 'POST', caminho: '/api/presencas/reconhecimento', corpo: {} },
       { metodo: 'DELETE', caminho: '/api/presencas/2' },
       { nome: 'inexistente', metodo: 'DELETE', caminho: '/api/presencas/2' },
-      { nome: 'data em formato errado', metodo: 'GET', caminho: '/api/presencas?inicio=abc' },
+      { nome: 'data em formato errado', metodo: 'GET', caminho: '/api/presencas?inicio=abc', semOrdem: true },
       { metodo: 'GET', caminho: '/api/turmas' },
       { nome: 'turma com presença só desativa', metodo: 'DELETE', caminho: '/api/turmas/2' },
       { metodo: 'GET', caminho: `/api/presencas?inicio=${ONTEM}&fim=${HOJE}` },
@@ -254,6 +262,116 @@ export const CENARIOS: Cenario[] = [
       { metodo: 'GET', caminho: '/api/graduacao/historico?alunoId=1' },
       { metodo: 'GET', caminho: '/api/graduacao/status' },
       { metodo: 'GET', caminho: '/api/alunos/1' },
+    ],
+  },
+  {
+    nome: 'Sprint 5: financeiro e cobranças (Asaas falso)',
+    sql: [
+      `INSERT INTO planos (id, nome, tipo, valor) VALUES (3, 'Plano caro', 'MENSALIDADE', 9999)`,
+      `SELECT setval('planos_id_seq', 3)`,
+      `INSERT INTO responsaveis (nome, cpf, telefone, email) VALUES ('Poliana Machado', '09022921700', '(24) 99969-0100', 'poliana@exemplo.com')`,
+      `INSERT INTO alunos (nome, cpf, telefone, plano_id, data_inicio, ativo, responsavel_id) VALUES
+         ('Ana', '12345678909', '(24) 99999-0000', 1, '2026-01-01', true, NULL),
+         ('Bruno', NULL, NULL, 1, '2026-01-01', true, NULL),
+         ('Caio', NULL, NULL, 2, '2026-01-01', true, NULL),
+         ('Duda', NULL, '24 98888-7777', 1, '2026-01-01', true, 1),
+         ('Edu', '52998224725', NULL, 1, '2026-01-01', false, NULL),
+         ('Fabi', '39053344705', NULL, 3, '2026-01-01', true, NULL)`,
+    ],
+    passos: [
+      { metodo: 'GET', caminho: '/api/cobrancas/config' },
+      { metodo: 'POST', caminho: '/api/financeiro/mensalidades/gerar' },
+      { nome: 'antes do início', metodo: 'POST', caminho: '/api/financeiro/mensalidades/gerar?competencia=2026-11' },
+      { metodo: 'POST', caminho: '/api/financeiro/mensalidades/gerar?competencia=2027-01' },
+      { nome: 'de novo', metodo: 'POST', caminho: '/api/financeiro/mensalidades/gerar?competencia=2027-01' },
+      { metodo: 'GET', caminho: '/api/financeiro/mensalidades' },
+      { metodo: 'GET', caminho: '/api/financeiro/mensalidades?competencia=2027-01&status=PENDENTE' },
+      { metodo: 'GET', caminho: '/api/financeiro/mensalidades?atrasadas=true' },
+      { metodo: 'GET', caminho: '/api/financeiro/mensalidades?atrasadas=false&competencia=' },
+      { nome: 'status inválido', metodo: 'GET', caminho: '/api/financeiro/mensalidades?status=XX' },
+      { nome: 'booleano inválido', metodo: 'GET', caminho: '/api/financeiro/mensalidades?atrasadas=talvez' },
+      { nome: 'competência inválida', metodo: 'GET', caminho: '/api/financeiro/mensalidades?competencia=2026-13' },
+      { metodo: 'GET', caminho: '/api/financeiro/mensalidades/aluno/1' },
+      { nome: 'id inválido', metodo: 'GET', caminho: '/api/financeiro/mensalidades/aluno/abc' },
+      { metodo: 'POST', caminho: '/api/financeiro/mensalidades/links?competencia=2026-12' },
+      { nome: 'CPF inválido', metodo: 'POST', caminho: '/api/financeiro/mensalidades/2/link', corpo: { cpf: '123' } },
+      { nome: 'com CPF', metodo: 'POST', caminho: '/api/financeiro/mensalidades/2/link', corpo: { cpf: '111.444.777-35' } },
+      { nome: 'já tem link, sem corpo', metodo: 'POST', caminho: '/api/financeiro/mensalidades/2/link' },
+      { asaas: '/__falso/pagar/pay_1', corpo: { paymentDate: HOJE, billingType: 'PIX' } },
+      { asaas: '/__falso/apagar/pay_5' },
+      { metodo: 'POST', caminho: '/api/financeiro/asaas/sincronizar' },
+      { nome: 'sem token', metodo: 'POST', caminho: '/api/asaas/webhook', corpo: { event: 'PAYMENT_RECEIVED' } },
+      { nome: 'token errado', metodo: 'POST', caminho: '/api/asaas/webhook', corpo: { event: 'X' }, cabecalhos: { 'asaas-access-token': 'errado' } },
+      { nome: 'JSON inválido', metodo: 'POST', caminho: '/api/asaas/webhook', corpoBruto: '{', cabecalhos: { 'asaas-access-token': 'token-webhook-teste' } },
+      {
+        nome: 'mensalidade paga no cartão',
+        metodo: 'POST',
+        caminho: '/api/asaas/webhook',
+        cabecalhos: { 'asaas-access-token': 'token-webhook-teste' },
+        corpo: { id: 'evt_1', event: 'PAYMENT_CONFIRMED', payment: { id: 'pay_2', status: 'CONFIRMED', value: '149.90', billingType: 'CREDIT_CARD', clientPaymentDate: HOJE, extra: 1 } },
+      },
+      {
+        nome: 'pagamento desconhecido',
+        metodo: 'POST',
+        caminho: '/api/asaas/webhook',
+        cabecalhos: { 'asaas-access-token': 'token-webhook-teste' },
+        corpo: { event: 'PAYMENT_RECEIVED', payment: { id: 'pay_999', status: 'RECEIVED' } },
+      },
+      { metodo: 'POST', caminho: '/api/financeiro/mensalidades/5/pagar', corpo: { formaPagamento: 'DINHEIRO', valor: 140.5, observacao: 'balcão' } },
+      { nome: 'validação', metodo: 'POST', caminho: '/api/financeiro/mensalidades/7/pagar', corpo: { valor: -1, dataPagamento: 'ontem' } },
+      { nome: 'validação 2', metodo: 'POST', caminho: '/api/financeiro/mensalidades/7/pagar', corpo: { valor: -1 } },
+      { metodo: 'POST', caminho: '/api/financeiro/mensalidades/6/cancelar' },
+      { nome: 'cancelada', metodo: 'POST', caminho: '/api/financeiro/mensalidades/6/pagar', corpo: { formaPagamento: 'PIX' } },
+      { nome: 'paga', metodo: 'POST', caminho: '/api/financeiro/mensalidades/1/cancelar' },
+      { metodo: 'POST', caminho: '/api/financeiro/mensalidades/1/estornar' },
+      { nome: 'link só pendente', metodo: 'POST', caminho: '/api/financeiro/mensalidades/6/link' },
+      { nome: 'inexistente', metodo: 'POST', caminho: '/api/financeiro/mensalidades/999/estornar' },
+      { metodo: 'GET', caminho: '/api/financeiro/inadimplentes' },
+      { metodo: 'GET', caminho: '/api/financeiro/resumo' },
+      { metodo: 'GET', caminho: '/api/financeiro/resumo?competencia=2027-01' },
+      { metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 1, tipo: 'UNICA', forma: 'PIX', valor: 80, vencimento: AMANHA, descricao: ' Kimono ' } },
+      { nome: 'responsável', metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 4, tipo: 'UNICA', forma: 'BOLETO', valor: 50.5, vencimento: HOJE, email: 'X@Y.com' } },
+      {
+        nome: 'recorrente',
+        metodo: 'POST',
+        caminho: '/api/cobrancas',
+        corpo: { alunoId: 2, tipo: 'RECORRENTE', forma: 'CARTAO', ciclo: 'MENSAL', valor: 120, vencimento: AMANHA, dataFim: '2027-12-31' },
+      },
+      { nome: 'sem CPF', metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 3, tipo: 'UNICA', forma: 'PIX', valor: 10, vencimento: AMANHA } },
+      { nome: 'Asaas recusa', metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 1, tipo: 'UNICA', forma: 'PIX', valor: 10000, vencimento: AMANHA } },
+      { nome: 'validação', metodo: 'POST', caminho: '/api/cobrancas', corpo: { valor: 4, email: 'x', descricao: 'd'.repeat(256) } },
+      { nome: 'vencido', metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 1, tipo: 'UNICA', forma: 'PIX', valor: 10, vencimento: ONTEM } },
+      { nome: 'sem ciclo', metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 1, tipo: 'RECORRENTE', forma: 'PIX', valor: 10, vencimento: AMANHA } },
+      { nome: 'fim antes', metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 1, tipo: 'UNICA', forma: 'PIX', valor: 10, vencimento: AMANHA, dataFim: AMANHA } },
+      { nome: 'aluno inexistente', metodo: 'POST', caminho: '/api/cobrancas', corpo: { alunoId: 99, tipo: 'UNICA', forma: 'PIX', valor: 10, vencimento: AMANHA } },
+      { metodo: 'GET', caminho: '/api/cobrancas' },
+      { asaas: '/__falso/pagar/pay_6', corpo: { paymentDate: HOJE, value: 85 } },
+      { asaas: '/__falso/vencer/pay_8' },
+      { asaas: '/__falso/proxima/sub_1' },
+      { metodo: 'POST', caminho: '/api/cobrancas/1/sincronizar' },
+      { metodo: 'POST', caminho: '/api/cobrancas/sincronizar' },
+      {
+        nome: 'cobrança apagada no painel',
+        metodo: 'POST',
+        caminho: '/api/asaas/webhook',
+        cabecalhos: { 'asaas-access-token': 'token-webhook-teste' },
+        corpo: { event: 'PAYMENT_DELETED', payment: { id: 'pay_7', status: 'PENDING', deleted: true } },
+      },
+      {
+        nome: 'parcela da assinatura',
+        metodo: 'POST',
+        caminho: '/api/asaas/webhook',
+        cabecalhos: { 'asaas-access-token': 'token-webhook-teste' },
+        corpo: { event: 'PAYMENT_UPDATED', payment: { id: 'pay_8', subscription: 'sub_1', status: 'OVERDUE' } },
+      },
+      { nome: 'paga', metodo: 'DELETE', caminho: '/api/cobrancas/1' },
+      { metodo: 'DELETE', caminho: '/api/cobrancas/3' },
+      { nome: 'inexistente', metodo: 'DELETE', caminho: '/api/cobrancas/99' },
+      { nome: 'inexistente', metodo: 'POST', caminho: '/api/cobrancas/99/sincronizar' },
+      { metodo: 'GET', caminho: '/api/cobrancas' },
+      { metodo: 'GET', caminho: '/api/financeiro/mensalidades' },
+      { nome: 'instrutor', metodo: 'GET', caminho: '/api/financeiro/resumo', como: 'instrutor' },
+      { nome: 'sem login', metodo: 'GET', caminho: '/api/cobrancas', como: 'nenhum' },
     ],
   },
 ]

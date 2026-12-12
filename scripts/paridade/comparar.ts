@@ -56,3 +56,12 @@ export function diferencas(a: unknown, b: unknown, caminho = '$'): string[] {
   }
   return [`${caminho}: ${JSON.stringify(a)} (Java) ≠ ${JSON.stringify(b)} (Node)`]
 }
+
+/** Ordena uma lista pela forma serializada de cada item (para comparar como multiconjunto). */
+export function semOrdem(v: unknown): unknown {
+  if (!Array.isArray(v)) return v
+  return [...v].sort((a, b) => {
+    const [x, y] = [JSON.stringify(a), JSON.stringify(b)]
+    return x < y ? -1 : x > y ? 1 : 0
+  })
+}

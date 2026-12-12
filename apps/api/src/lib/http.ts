@@ -39,3 +39,30 @@ export function parametroId(req: Request, nome: string): bigint | undefined {
   if (!/^-?\d+$/.test(v)) throw new ErroPadrao(400)
   return BigInt(v)
 }
+
+/** @RequestParam Boolean (conversão do Spring): vazio → undefined; inválido → 400 padrão. */
+export function parametroBooleano(req: Request, nome: string): boolean | undefined {
+  const v = parametro(req, nome)?.trim()
+  if (v === undefined || v === '') return undefined
+  const s = v.toLowerCase()
+  if (['true', 'on', 'yes', '1'].includes(s)) return true
+  if (['false', 'off', 'no', '0'].includes(s)) return false
+  throw new ErroPadrao(400)
+}
+
+/** @RequestParam de enum: vazio → undefined; valor fora do enum → 400 padrão. */
+export function parametroEnum<const T extends readonly string[]>(req: Request, nome: string, valores: T): T[number] | undefined {
+  const v = parametro(req, nome)?.trim()
+  if (v === undefined || v === '') return undefined
+  if (!valores.includes(v)) throw new ErroPadrao(400)
+  return v
+}
+
+/** YearMonth.parse de um @RequestParam: vazio → `padrao`; inválido → 400 "Data inválida: ...". */
+export function parametroAnoMes(req: Request, nome: string, padrao: () => string): string {
+  const v = parametro(req, nome)
+  if (v === undefined || v.trim() === '') return padrao()
+  const m = /^(\d{4})-(\d{2})$/.exec(v)
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) throw new HttpErro(400, `Data inválida: ${v}`)
+  return v
+}

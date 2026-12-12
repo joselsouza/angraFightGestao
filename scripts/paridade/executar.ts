@@ -8,12 +8,17 @@
  *   JWT_SECRET=... npx tsx scripts/paridade/executar.ts [filtro]
  *
  * Os dois servidores devem usar o mesmo APP_JWT_SECRET. Só aceita bancos locais.
+ *
+ * O Asaas nunca é chamado de verdade: o script sobe dois Asaas falsos locais (um por
+ * back-end; ASAAS_BASE_URL=http://127.0.0.1:8094/v3 no Java e :8095/v3 no Node, com
+ * ASAAS_API_KEY=chave-falsa) e compara também as requisições que cada um recebeu.
  */
 import pg from 'pg'
 import { exigirBancoLocal } from '../../apps/api/src/env.js'
 import { ServicoDeTokens } from '../../apps/api/src/lib/token.js'
-import { CENARIOS, type Passo, type Quem } from './cenarios.js'
-import { diferencas, normalizar, normalizarCabecalho, type Resposta } from './comparar.js'
+import { AsaasFalso } from '../../apps/api/test/asaas-falso.js'
+import { CENARIOS, type AcaoAsaas, type Passo, type Quem } from './cenarios.js'
+import { diferencas, normalizar, normalizarCabecalho, semOrdem, type Resposta } from './comparar.js'
 
 const JAVA_URL = process.env.JAVA_URL ?? 'http://localhost:8092'
 const NODE_URL = process.env.NODE_URL ?? 'http://localhost:8093'
@@ -92,6 +97,14 @@ function autorizacao(quem: Quem | undefined): Record<string, string> {
   return { Authorization: 'Bearer ' + tokens.gerarAluno({ id: quem.aluno, nome: quem.nome ?? 'Aluno' }).valor }
 }
 
+const PORTA_ASAAS_JAVA = Number(process.env.PORTA_ASAAS_JAVA ?? 8094)
+const PORTA_ASAAS_NODE = Number(process.env.PORTA_ASAAS_NODE ?? 8095)
+
+async function acaoNoAsaas(base: string, a: AcaoAsaas): Promise<void> {
+  const r = await fetch(base + a.asaas, { method: 'POST', body: a.corpo === undefined ? undefined : JSON.stringify(a.corpo) })
+  if (!r.ok) throw new Error(`Ação ${a.asaas} falhou no Asaas falso (${r.status})`)
+}
+
 const CABECALHOS_COMPARADOS = ['allow', 'www-authenticate', 'access-control-allow-origin']
 
 async function chamar(base: string, p: Passo): Promise<Resposta> {
@@ -129,11 +142,21 @@ async function main(): Promise<void> {
   const cenarios = CENARIOS.filter((c) => !filtro || c.nome.includes(filtro))
   let passos = 0
   let falhas = 0
+  const asaasJava = new AsaasFalso()
+  const asaasNode = new AsaasFalso()
+  const [urlAsaasJava, urlAsaasNode] = [await asaasJava.iniciar(PORTA_ASAAS_JAVA), await asaasNode.iniciar(PORTA_ASAAS_NODE)]
   for (const cenario of cenarios) {
     await zerar(JAVA_DB, cenario.sql ?? [])
     await zerar(NODE_DB, cenario.sql ?? [])
+    asaasJava.zerar()
+    asaasNode.zerar()
     console.log(`\n▶ ${cenario.nome}`)
     for (const p of cenario.passos) {
+      if ('asaas' in p) {
+        await acaoNoAsaas(urlAsaasJava, p)
+        await acaoNoAsaas(urlAsaasNode, p)
+        continue
+      }
       passos++
       const [j, n] = [await chamar(JAVA_URL, p), await chamar(NODE_URL, p)]
       const difs: string[] = []
@@ -141,7 +164,8 @@ async function main(): Promise<void> {
       if (j.tipo !== n.tipo) difs.push(`tipo de corpo ${j.tipo} (Java) ≠ ${n.tipo} (Node)`)
       difs.push(...diferencas(j.cabecalhos, n.cabecalhos, 'cabeçalhos'))
       if (!p.ignorarCorpo) {
-        difs.push(...diferencas(normalizar(j.corpo), normalizar(n.corpo)))
+        const [cj, cn] = [normalizar(j.corpo), normalizar(n.corpo)]
+        difs.push(...(p.semOrdem ? diferencas(semOrdem(cj), semOrdem(cn)) : diferencas(cj, cn)))
       }
       const rotulo = `${p.metodo} ${p.caminho}${p.nome ? ` (${p.nome})` : ''}`
       if (difs.length) {
@@ -150,6 +174,18 @@ async function main(): Promise<void> {
         for (const d of difs.slice(0, 15)) console.log(`      ${d}`)
       } else {
         console.log(`  ✓ ${rotulo} → ${n.status}`)
+      }
+    }
+    if (asaasJava.requisicoes.length || asaasNode.requisicoes.length) {
+      passos++
+      // Multiconjunto: consultas sem ORDER BY no Java (sincronizações) podem chamar em outra ordem.
+      const difsAsaas = diferencas(semOrdem(normalizar(asaasJava.requisicoes)), semOrdem(normalizar(asaasNode.requisicoes)), 'asaas')
+      if (difsAsaas.length) {
+        falhas++
+        console.log('  ✗ requisições enviadas ao Asaas')
+        for (const d of difsAsaas.slice(0, 15)) console.log(`      ${d}`)
+      } else {
+        console.log(`  ✓ requisições enviadas ao Asaas (${asaasNode.requisicoes.length})`)
       }
     }
     passos++
@@ -162,6 +198,8 @@ async function main(): Promise<void> {
       console.log('  ✓ estado final do banco (todas as tabelas)')
     }
   }
+  await asaasJava.parar()
+  await asaasNode.parar()
   console.log(`\nParidade: ${passos - falhas}/${passos} verificações idênticas (requisições + estado do banco) em ${cenarios.length} cenários.`)
   process.exit(falhas ? 1 : 0)
 }

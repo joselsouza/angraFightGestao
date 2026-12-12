@@ -4,6 +4,7 @@ import { criarApp } from './app.js'
 import { criarContexto } from './contexto.js'
 import { criarDb } from './db.js'
 import { lerEnv, urlDoBanco } from './env.js'
+import { iniciarJobs } from './jobs.js'
 import { definirFuso } from './lib/tempo.js'
 import { gerarMiniaturasFaltantes } from './modules/aluno/miniaturas.js'
 import { semearAdmin } from './modules/usuario/routes.js'
@@ -21,6 +22,9 @@ void gerarMiniaturasFaltantes(ctx)
 const app = criarApp(ctx)
 const servidor = app.listen(env.PORT, () => {
   log.info(`API AngraFight ouvindo na porta ${env.PORT}`)
+  // ApplicationReadyEvent: os jobs (e a geração do mês) começam com o servidor de pé.
+  const jobs = env.APP_JOBS ? iniciarJobs(ctx) : []
+  process.once('beforeExit', () => jobs.forEach((j) => j.stop()))
 })
 
 async function encerrar(sinal: string): Promise<void> {

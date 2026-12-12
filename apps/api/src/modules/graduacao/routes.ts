@@ -2,7 +2,7 @@ import { FAIXAS, type Faixa } from '@angrafight/shared'
 import { Router } from 'express'
 import type { Contexto } from '../../contexto.js'
 import { ErroPadrao } from '../../lib/erros.js'
-import { idDoCaminho, parametro, parametroId } from '../../lib/http.js'
+import { idDoCaminho, parametroBooleano, parametroId } from '../../lib/http.js'
 import {
   data,
   enumeracaoObrigatoria,
@@ -30,15 +30,6 @@ const GraduarSchema = objeto({
   observacao: texto(),
 })
 
-/** @RequestParam(defaultValue = "false") boolean. */
-function booleanoPadraoFalso(v: string | undefined): boolean {
-  if (v === undefined || v === '') return false
-  const s = v.toLowerCase()
-  if (['true', 'on', 'yes', '1'].includes(s)) return true
-  if (['false', 'off', 'no', '0'].includes(s)) return false
-  throw new ErroPadrao(400)
-}
-
 export function rotasGraduacao(ctx: Contexto): Router {
   const r = Router()
   const service = new GraduacaoService(ctx.db)
@@ -55,7 +46,7 @@ export function rotasGraduacao(ctx: Contexto): Router {
   })
 
   r.get('/api/graduacao/status', async (req, res) => {
-    res.json(await service.status(booleanoPadraoFalso(parametro(req, 'somenteAptos'))))
+    res.json(await service.status(parametroBooleano(req, 'somenteAptos') ?? false))
   })
 
   r.get('/api/graduacao/status/aluno/:alunoId', async (req, res) => {

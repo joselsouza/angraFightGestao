@@ -10,6 +10,8 @@ import { metodoNaoPermitido, naoEncontrado, tratadorDeErros } from './middleware
 import { seguranca } from './middlewares/seguranca.js'
 import { rotasAlunos } from './modules/aluno/routes.js'
 import { rotasAuth } from './modules/auth/routes.js'
+import { rotasCobrancas } from './modules/cobranca/routes.js'
+import { rotasFinanceiro } from './modules/financeiro/routes.js'
 import { rotasGraduacao } from './modules/graduacao/routes.js'
 import { rotasPlanos } from './modules/plano/routes.js'
 import { rotasPresencas } from './modules/presenca/routes.js'
@@ -43,6 +45,8 @@ export function criarApp(ctx: Contexto): Express {
   app.use(rotasAlunos(ctx))
   app.use(rotasPresencas(ctx))
   app.use(rotasGraduacao(ctx))
+  app.use(rotasFinanceiro(ctx))
+  app.use(rotasCobrancas(ctx))
 
   app.use(metodoNaoPermitido(app as unknown as { router: { stack: unknown[] } }))
   app.use(naoEncontrado)

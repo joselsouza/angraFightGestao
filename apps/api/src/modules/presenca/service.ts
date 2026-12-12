@@ -76,7 +76,8 @@ export class PresencaService {
     return this.db.presencas.findMany({
       where: { data: { gte: dataParaBanco(inicio), lte: dataParaBanco(fim) } },
       include: INCLUIR,
-      orderBy: [{ data: 'desc' }, { alunos: { nome: 'asc' } }],
+      // O JPQL do Java não define o desempate; aqui ele é fixo pelo id.
+      orderBy: [{ data: 'desc' }, { alunos: { nome: 'asc' } }, { id: 'asc' }],
     })
   }
 

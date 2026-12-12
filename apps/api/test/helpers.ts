@@ -44,8 +44,8 @@ export interface AmbienteTeste {
   limpar: () => Promise<void>
 }
 
-export function ambienteDeTeste(): AmbienteTeste {
-  const env = lerEnv()
+export function ambienteDeTeste(extra: Record<string, string> = {}): AmbienteTeste {
+  const env = lerEnv({ ...process.env, ...extra })
   const db = criarDb(urlDoBanco(env))
   const log = pino({ level: 'silent' })
   const ctx: Contexto = criarContexto(env, db, log)
