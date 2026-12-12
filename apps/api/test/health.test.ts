@@ -12,10 +12,10 @@ describe('Sprint 0: fundação', () => {
     expect(r.body).toEqual({ status: 'UP' })
   })
 
-  it('banco de teste tem as 17 tabelas e os dados iniciais da V1', async () => {
+  it('banco de teste tem as 16 tabelas e os dados iniciais da V1', async () => {
     const linhas = await t.db.$queryRaw<{ n: bigint }[]>`
       SELECT count(*) AS n FROM information_schema.tables WHERE table_schema = 'public'`
-    expect(Number(linhas[0]!.n)).toBe(17)
+    expect(Number(linhas[0]!.n)).toBe(16)
     expect(await t.db.planos.count()).toBe(2)
     const preta = await t.db.regras_graduacao.findUnique({ where: { faixa: 'PRETA' } })
     expect(preta).toMatchObject({ presencas_minimas: 120, meses_minimos: 12, meses_minimos_grau: 12 })

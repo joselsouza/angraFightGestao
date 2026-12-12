@@ -22,7 +22,6 @@ const TABELAS = [
   'planos',
   'regras_graduacao',
   'usuarios',
-  'keep_alive',
 ]
 
 const SEED = `

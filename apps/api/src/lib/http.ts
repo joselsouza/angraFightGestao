@@ -1,6 +1,6 @@
 import type { Request } from 'express'
 import { ehDataValida } from './data.js'
-import { ErroPadrao, HttpErro } from './erros.js'
+import { ErroPadrao, HttpErro, NegocioException } from './erros.js'
 
 export function idDoCaminho(req: Request, nome = 'id'): bigint {
   const v = req.params[nome]
@@ -49,6 +49,13 @@ export function parametroEnum<const T extends readonly string[]>(req: Request, n
   if (v === undefined || v === '') return undefined
   if (!valores.includes(v)) throw new ErroPadrao(400)
   return v
+}
+
+export function parametroAnoMesObrigatorio(req: Request, nome: string): string {
+  const v = parametro(req, nome) ?? ''
+  const m = /^(\d{4})-(\d{2})$/.exec(v.trim())
+  if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) throw new NegocioException('Mês inválido. Use o formato AAAA-MM.')
+  return v.trim()
 }
 
 export function parametroAnoMes(req: Request, nome: string, padrao: () => string): string {

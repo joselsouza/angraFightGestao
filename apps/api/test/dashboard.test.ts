@@ -12,7 +12,7 @@ beforeEach(async () => {
 })
 afterEach(() => vi.useRealTimers())
 
-describe('/api/dashboard e keep-alive', () => {
+describe('/api/dashboard', () => {
   it('junta os indicadores do dia', async () => {
     const auth = await loginEquipe(t)
     const [ana, bia] = await Promise.all([
@@ -40,12 +40,5 @@ describe('/api/dashboard e keep-alive', () => {
     expect(r.body.presencasUltimos14Dias).toHaveLength(14)
     expect(r.body.presencasUltimos14Dias.at(-1)).toEqual({ data: '2026-12-15', total: 2 })
     expect(r.body.presencasUltimos14Dias[0]).toEqual({ data: '2026-12-02', total: 1 })
-  })
-
-  it('keep-alive grava o ping e exige login da equipe', async () => {
-    expect((await request(t.app).post('/api/keep-alive/ping')).status).toBe(401)
-    const r = await request(t.app).post('/api/keep-alive/ping').set('Authorization', await loginEquipe(t))
-    expect(r.body.pingedAt).toMatch(/^\d{4}-\d{2}-\d{2}T.+-03:00$/)
-    expect((await t.db.keep_alive.findFirstOrThrow()).origem).toBe('manual')
   })
 })

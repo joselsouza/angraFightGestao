@@ -2,7 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { Router } from 'express'
 import { z } from 'zod'
 import type { Contexto } from '../../contexto.js'
-import { idDoCaminho } from '../../lib/http.js'
+import { idDoCaminho, parametroAnoMesObrigatorio } from '../../lib/http.js'
 import { FORMATO_INVALIDO, data, enumeracao, lerCorpo, numero, objeto, texto } from '../../lib/validacao.js'
 import { ValidacaoException } from '../../lib/erros.js'
 import { FinanceiroService } from '../financeiro/service.js'
@@ -76,6 +76,10 @@ export function rotasCobrancas(ctx: Contexto): Router {
 
   r.post('/api/cobrancas/sincronizar', async (_req, res) => {
     res.json(await service.sincronizarTodas())
+  })
+
+  r.delete('/api/cobrancas', async (req, res) => {
+    res.json(await service.excluirCriadasNoMes(parametroAnoMesObrigatorio(req, 'criadasEm')))
   })
 
   r.delete('/api/cobrancas/:id', async (req, res) => {

@@ -1,10 +1,10 @@
 import type { Contexto } from '../../contexto.js'
 import type { Db } from '../../db.js'
 import { Prisma } from '../../generated/prisma/client.js'
-import { compararDatas, dataDoBanco, dataParaBanco, diasEntre, somarDias, type LocalDate } from '../../lib/data.js'
+import { compararDatas, dataDoBanco, dataParaBanco, diasEntre, inicioDoAnoMes, somarDias, somarMeses, type AnoMes, type LocalDate } from '../../lib/data.js'
 import { NaoEncontradoException, NegocioException } from '../../lib/erros.js'
 import { num } from '../../lib/json.js'
-import { hoje, offsetDateTime } from '../../lib/tempo.js'
+import { hoje, inicioDoDia, offsetDateTime } from '../../lib/tempo.js'
 import { nomeAcademia } from '../../env.js'
 import { cpfOuNull } from '../aluno/documentos.js'
 import { Identidades } from '../financeiro/service.js'
@@ -61,6 +61,7 @@ export interface Cobranca {
   link: string | null
   dataPagamento: LocalDate | null
   atualizadoEm: Date | null
+  criadoEm: Date | null
 }
 
 const INCLUIR = { alunos: { include: { responsaveis: true } } } as const
@@ -84,6 +85,7 @@ function cobrancaDe(l: Linha, ids = new Identidades()): Cobranca {
     link: l.link_pagamento,
     dataPagamento: dataDoBanco(l.data_pagamento),
     atualizadoEm: l.atualizado_em,
+    criadoEm: l.criado_em,
   }
 }
 
@@ -130,6 +132,7 @@ export function cobrancaResponse(c: Cobranca, dia: LocalDate) {
     atualizadoEm: offsetDateTime(c.atualizadoEm),
     responsavelNome: r ? r.nome : null,
     responsavelTelefone: r ? r.telefone : null,
+    criadoEm: offsetDateTime(c.criadoEm),
   }
 }
 
@@ -206,6 +209,7 @@ export class CobrancaService {
       link: null,
       dataPagamento: null,
       atualizadoEm: null,
+      criadoEm: null,
     }
     const ref = 'aluno-' + aluno.id
     if (req.tipo === 'UNICA') {
@@ -244,6 +248,7 @@ export class CobrancaService {
     await salvarPagador(this.db, aluno)
     const salva = await this.db.cobrancas.create({ data: { aluno_id: aluno.id, ...colunas(c) } })
     c.id = salva.id
+    c.criadoEm = salva.criado_em
     if (emAberto(c.status)) {
       await this.ctx.avisos.novaCobranca(c.asaasPagamentoId ?? c.asaasId, Number(aluno.id), descricaoCurta(c), c.valor, c.vencimento)
     }
@@ -271,6 +276,34 @@ export class CobrancaService {
       await this.asaas.excluirAssinatura(c.asaasId!)
     }
     await this.db.cobrancas.delete({ where: { id } })
+  }
+
+  async excluirCriadasNoMes(mes: AnoMes) {
+    const primeiro = inicioDoAnoMes(mes)
+    const linhas = await this.db.cobrancas.findMany({
+      where: { criado_em: { gte: inicioDoDia(primeiro), lt: inicioDoDia(somarMeses(primeiro, 1)) } },
+      include: { alunos: { select: { nome: true } } },
+      orderBy: { id: 'asc' },
+    })
+    let excluidas = 0
+    const mantidas: string[] = []
+    const falhas: string[] = []
+    for (const c of linhas) {
+      const nome = c.alunos.nome
+      if (c.tipo === 'UNICA' && c.status === 'PAGA') {
+        mantidas.push(`${nome}: já paga (estorno só pelo painel do Asaas)`)
+        continue
+      }
+      try {
+        await this.excluir(c.id)
+        excluidas++
+      } catch (e) {
+        const motivo = e instanceof Error ? e.message : String(e)
+        this.ctx.log.warn(`Falha ao excluir a cobrança ${c.id} em lote: ${motivo}`)
+        falhas.push(`${nome}: ${motivo}`)
+      }
+    }
+    return { excluidas, mantidas, falhas }
   }
 
   async sincronizarUma(id: bigint) {

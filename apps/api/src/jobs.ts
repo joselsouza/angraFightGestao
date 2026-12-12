@@ -2,7 +2,6 @@ import { Cron } from 'croner'
 import type { Contexto } from './contexto.js'
 import { anoMesDe } from './lib/data.js'
 import { CobrancaService } from './modules/cobranca/service.js'
-import { pingKeepAlive } from './modules/health/routes.js'
 import { FinanceiroService } from './modules/financeiro/service.js'
 
 export async function gerarMensalidadesDoMes(ctx: Contexto): Promise<void> {
@@ -29,20 +28,11 @@ export async function sincronizarAsaas(ctx: Contexto): Promise<void> {
   }
 }
 
-export async function keepAliveDiario(ctx: Contexto): Promise<void> {
-  try {
-    ctx.log.info(`Keep-alive do banco OK em ${(await pingKeepAlive(ctx.db, 'backend')).toISOString()}`)
-  } catch (e) {
-    ctx.log.error({ err: e }, 'Falha no keep-alive do banco')
-  }
-}
-
 export function iniciarJobs(ctx: Contexto): Cron[] {
   const fuso = ctx.env.APP_TIMEZONE
   const jobs = [
     new Cron(ctx.env.APP_FINANCEIRO_CRON_GERAR_MENSALIDADES, { timezone: fuso, protect: true }, () => gerarMensalidadesDoMes(ctx)),
     new Cron(ctx.env.ASAAS_CRON_SINCRONIZAR, { timezone: fuso, protect: true }, () => sincronizarAsaas(ctx)),
-    new Cron(ctx.env.APP_KEEP_ALIVE_CRON, { timezone: fuso, protect: true }, () => keepAliveDiario(ctx)),
   ]
   void gerarMensalidadesDoMes(ctx)
   return jobs

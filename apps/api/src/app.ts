@@ -40,7 +40,7 @@ export function criarApp(ctx: Contexto): Express {
   app.use(seguranca(ctx.tokens))
   app.use(express.json({ limit: '15mb' }))
 
-  app.use(rotasHealth(ctx))
+  app.use(rotasHealth())
   app.use(rotasAuth(ctx))
   app.use(rotasUsuarios(ctx))
   app.use(rotasPlanos(ctx))

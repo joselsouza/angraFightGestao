@@ -69,7 +69,7 @@ export const api = {
   get: <T>(p: string) => request<T>('GET', p),
   post: <T = null>(p: string, b?: unknown) => request<T>('POST', p, b ?? {}),
   put: <T = null>(p: string, b?: unknown) => request<T>('PUT', p, b),
-  del: (p: string) => request<null>('DELETE', p),
+  del: <T = null>(p: string) => request<T>('DELETE', p),
 }
 
 export type ParametrosQuery = Record<string, string | number | boolean | null | undefined>
