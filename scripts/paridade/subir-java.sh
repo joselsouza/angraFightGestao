@@ -1,8 +1,9 @@
 #!/bin/sh
 # Sobe o back-end Java para a paridade (porta 8092), SOMENTE contra o Postgres local.
 #   JAR=/caminho/gestao-0.0.1-SNAPSHOT.jar sh scripts/paridade/subir-java.sh
-# Gere o JAR numa CÓPIA do backend/ (para não sujar o repositório atual):
-#   cp -R ../backend /tmp/java-src && (cd /tmp/java-src && ./mvnw -q package -DskipTests)
+# Depende do JAR do sistema antigo (pasta backend/ do repositório do AngraFight em Java, não deste).
+# Gere o JAR numa CÓPIA do backend/ (para não sujar aquele repositório):
+#   cp -R <repositório-antigo>/backend /tmp/java-src && (cd /tmp/java-src && ./mvnw -q package -DskipTests)
 # As variáveis SUPABASE_DB_* também apontam para o banco local: se o application.yml cair
 # no padrão, ele continua local (nunca em produção).
 set -e

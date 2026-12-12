@@ -58,10 +58,10 @@ publica. Assim o site nunca sai apontando para `localhost`.
 
 1. **Marca:** copie `academias/exemplo/` para `academias/<id>/`, troque as imagens e preencha
    o `academia.json`.
-2. **Banco:** crie um projeto novo no Neon (Postgres). As tabelas são criadas sozinhas na primeira
-   subida do back-end (Flyway).
+2. **Banco:** crie um projeto novo no Neon (Postgres) e crie as tabelas uma vez, a partir da raiz do
+   repositório: `DB_URL=postgresql://... npm run db:migrate -w @angrafight/api`.
 3. **Back-end:** crie um serviço novo no Render a partir deste repositório, com as variáveis
-   (modelo em `backend/.env.example`):
+   (modelo em `.env.example`, na raiz do repositório):
    - `DB_URL`, `DB_USER`, `DB_PASSWORD`: banco desta academia (endereço direto do Neon, sem `-pooler`;
      os nomes antigos `SUPABASE_DB_*` ainda funcionam)
    - `APP_JWT_SECRET`: um segredo novo (`openssl rand -base64 48`), nunca o de outra academia

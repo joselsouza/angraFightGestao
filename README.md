@@ -81,6 +81,10 @@ Também foi conferido o que a virada precisa entre os dois back-ends: um token e
 API Node, e a API Node usa as chaves de push (VAPID) que o Java gravou no banco. A chave pública é a
 mesma e a assinatura é válida.
 
+> **Dependência do sistema antigo:** `scripts/paridade/subir-java.sh` precisa do JAR do back-end Java,
+> que fica no repositório do sistema atual (pasta `backend/`), não neste. Sem esse JAR, a paridade não roda.
+> O resto do projeto não depende dele.
+
 ```sh
 sh scripts/paridade/preparar-bancos.sh                 # cria angrafight_paridade e angrafight_paridade_node
 JAR=/tmp/java-src/target/gestao-0.0.1-SNAPSHOT.jar \
