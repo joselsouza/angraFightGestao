@@ -1,0 +1,16 @@
+{
+  "nome": "AngraFight",
+  "nomeCompleto": "AngraFight Brazilian Jiu-Jitsu",
+  "marca": ["ANGRA", "FIGHT"],
+  "subtitulo": "Jiu-Jitsu",
+  "despedida": "Oss!",
+  "apiUrl": "https://angrafight.onrender.com",
+  "cloudflareProjeto": "gestaobjj",
+  "logotipo": "logotipo.png",
+  "fonteTitulos": {
+    "nome": "Audiowide",
+    "arquivo": "fonte-titulos.woff2",
+    "italico": true,
+    "escala": 0.62
+  }
+}
