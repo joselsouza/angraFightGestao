@@ -5,7 +5,7 @@ import request from 'supertest'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { AvisosPush, type Entregador, type Notificacao } from '../src/modules/push/avisos.js'
 import { notificacaoJson } from '../src/modules/push/service.js'
-import { autorizacao, b64, b64d, carregarChaves, cifrar, gerarChaves } from '../src/modules/push/webpush.js'
+import { autorizacao, b64, b64d, carregarChaves, cifrar, comTamanho, gerarChaves } from '../src/modules/push/webpush.js'
 import { ambienteDeTeste, loginEquipe, tokenAluno } from './helpers.js'
 
 const t = ambienteDeTeste()
@@ -50,6 +50,21 @@ describe('Web Push (port do WebPushTest)', () => {
     expect(lidas.publica).toBe(c.publica)
     expect(lidas.publica).toHaveLength(87)
     expect(b64d(lidas.privada)).toHaveLength(32)
+  })
+
+  it('chave privada com zero à esquerda continua com 32 bytes e assina', () => {
+    const ecdh = createECDH('prime256v1')
+    const d = Buffer.alloc(32, 7)
+    d[0] = 0
+    ecdh.setPrivateKey(d)
+    expect(ecdh.getPrivateKey()).toHaveLength(31)
+    expect(comTamanho(ecdh.getPrivateKey(), 32).equals(d)).toBe(true)
+    const c = carregarChaves(b64(ecdh.getPublicKey()), b64(comTamanho(ecdh.getPrivateKey(), 32)))
+    expect(autorizacao('https://fcm.googleapis.com/fcm/send/abc', c, 'https://academia.pages.dev', new Date('2026-11-12T12:00:00Z'))).toMatch(/^vapid t=ey/)
+    for (let i = 0; i < 3000; i++) {
+      const g = gerarChaves()
+      expect(b64d(g.privada)).toHaveLength(32)
+    }
   })
 
   it('autorização tem JWT ES256 e a chave pública', () => {
