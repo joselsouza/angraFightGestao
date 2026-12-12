@@ -1,0 +1,28 @@
+import 'dotenv/config'
+import { pino } from 'pino'
+import { criarApp } from './app.js'
+import { criarDb } from './db.js'
+import { lerEnv, urlDoBanco } from './env.js'
+import { definirFuso } from './lib/tempo.js'
+
+const env = lerEnv()
+process.env.TZ = env.APP_TIMEZONE
+definirFuso(env.APP_TIMEZONE)
+
+const log = pino({ level: env.NODE_ENV === 'production' ? 'info' : 'debug' })
+const db = criarDb(urlDoBanco(env))
+const ctx = { env, db, log }
+
+const app = criarApp(ctx)
+const servidor = app.listen(env.PORT, () => {
+  log.info(`API AngraFight ouvindo na porta ${env.PORT}`)
+})
+
+async function encerrar(sinal: string): Promise<void> {
+  log.info(`${sinal} recebido, encerrando`)
+  servidor.close()
+  await db.$disconnect()
+  process.exit(0)
+}
+process.on('SIGTERM', () => void encerrar('SIGTERM'))
+process.on('SIGINT', () => void encerrar('SIGINT'))
