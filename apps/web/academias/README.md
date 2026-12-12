@@ -58,11 +58,12 @@ publica. Assim o site nunca sai apontando para `localhost`.
 
 1. **Marca:** copie `academias/exemplo/` para `academias/<id>/`, troque as imagens e preencha
    o `academia.json`.
-2. **Banco:** crie um projeto novo no Supabase. As tabelas são criadas sozinhas na primeira
+2. **Banco:** crie um projeto novo no Neon (Postgres). As tabelas são criadas sozinhas na primeira
    subida do back-end (Flyway).
 3. **Back-end:** crie um serviço novo no Render a partir deste repositório, com as variáveis
    (modelo em `backend/.env.example`):
-   - `SUPABASE_DB_URL`, `SUPABASE_DB_USER`, `SUPABASE_DB_PASSWORD`: banco desta academia
+   - `DB_URL`, `DB_USER`, `DB_PASSWORD`: banco desta academia (endereço direto do Neon, sem `-pooler`;
+     os nomes antigos `SUPABASE_DB_*` ainda funcionam)
    - `APP_JWT_SECRET`: um segredo novo (`openssl rand -base64 48`), nunca o de outra academia
    - `APP_ACADEMIA_NOME`: nome usado nas cobranças do Asaas
    - `APP_ADMIN_NOME`, `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD`: primeiro administrador

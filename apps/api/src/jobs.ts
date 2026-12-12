@@ -34,9 +34,9 @@ export async function sincronizarAsaas(ctx: Contexto): Promise<void> {
 /** Ping diário no banco (KeepAliveService.pingDiario). */
 export async function keepAliveDiario(ctx: Contexto): Promise<void> {
   try {
-    ctx.log.info(`Keep-alive Supabase OK em ${(await pingKeepAlive(ctx.db, 'backend')).toISOString()}`)
+    ctx.log.info(`Keep-alive do banco OK em ${(await pingKeepAlive(ctx.db, 'backend')).toISOString()}`)
   } catch (e) {
-    ctx.log.error({ err: e }, 'Falha no keep-alive do Supabase')
+    ctx.log.error({ err: e }, 'Falha no keep-alive do banco')
   }
 }
 

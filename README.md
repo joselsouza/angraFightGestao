@@ -123,7 +123,7 @@ A troca em produção **não foi feita**. Este é o roteiro sugerido. O Java con
 qualquer momento.
 
 1. **Repositório novo.** Publique esta pasta como raiz de um repositório e confira se o CI passa.
-2. **Banco.** A API Node usa o **mesmo** Postgres de produção (Supabase) e o mesmo schema criado pelo
+2. **Banco.** A API Node usa o **mesmo** Postgres de produção (Neon) e o mesmo schema criado pelo
    Flyway, sem migração de dados. Marque a migration-base como já aplicada. Esse passo roda uma vez só,
    numa máquina com acesso ao banco, e só cria a tabela `_prisma_migrations`:
    ```sh
@@ -137,7 +137,8 @@ qualquer momento.
 4. **Asaas.** Aponte o webhook do Asaas para a URL da API nova, com o mesmo `ASAAS_WEBHOOK_TOKEN`.
 5. **Jobs.** Deixe `APP_JOBS=true` **só** na API Node. Com o Java parado, os jobs não rodam em
    duplicidade: mensalidades do mês, sincronização do Asaas e keep-alive. O workflow
-   `supabase-keep-alive` fala direto com o Supabase e não muda.
+   `supabase-keep-alive` do sistema atual é resto da época do Supabase e não toca no Neon. Ele pode ser
+   desativado no repositório atual, mas isso fica a seu critério.
 6. **Site.** Troque `apiUrl` em `apps/web/academias/angrafight/academia.json` (ou `VITE_API_URL`) para a
    URL da API Node e publique o site (`npm run deploy -w @angrafight/web`, Cloudflare Pages).
 7. **Plano B.** Mantenha o serviço Java **parado, não apagado**, por algumas semanas. Para voltar, basta
