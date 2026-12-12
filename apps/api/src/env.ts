@@ -1,9 +1,5 @@
 import { z } from 'zod'
 
-/**
- * Configuração da API, lida das variáveis de ambiente. Mesmos nomes e padrões do
- * application.yml do back-end Java.
- */
 const opcional = z
   .string()
   .optional()
@@ -36,7 +32,6 @@ const esquema = z.object({
   ASAAS_BASE_URL: z.string().default('https://api-sandbox.asaas.com/v3'),
   ASAAS_WEBHOOK_TOKEN: opcional,
   ASAAS_CRON_SINCRONIZAR: z.string().default('0 0 7 * * *'),
-  /** Liga as tarefas agendadas (desligado nos testes). */
   APP_JOBS: z
     .string()
     .optional()
@@ -45,7 +40,6 @@ const esquema = z.object({
 
 export type Env = z.infer<typeof esquema>
 
-/** Converte o endereço do banco (aceita o formato JDBC do Java) para postgresql://. */
 export function urlDoBanco(e: Env): string {
   const bruta = e.DB_URL ?? e.SUPABASE_DB_URL
   if (!bruta) throw new Error('Defina DB_URL (ex.: postgresql://postgres@localhost:54329/angrafight_dev).')
@@ -60,7 +54,6 @@ export function urlDoBanco(e: Env): string {
 
 const HOSTS_LOCAIS = new Set(['localhost', '127.0.0.1', '::1', '[::1]'])
 
-/** Nos testes só é permitido banco local: protege contra escrever no banco real por engano. */
 export function exigirBancoLocal(url: string): void {
   const host = new URL(url).hostname
   if (!HOSTS_LOCAIS.has(host)) {

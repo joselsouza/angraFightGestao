@@ -30,7 +30,6 @@ function mesmoTexto(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y)
 }
 
-/** Portal do aluno (PortalAlunoService do Java). */
 export class PortalAlunoService {
   private readonly db: Db
   private readonly senhaPadrao: string
@@ -64,7 +63,6 @@ export class PortalAlunoService {
     const aluno = ativos[0] ?? null
     const acesso = aluno ? await this.acesso(aluno.id) : null
     if (!aluno) {
-      // mesmo custo de um bcrypt, para não revelar se o CPF existe
       this.hashFalso ??= hashSenha('portal-aluno-hash-falso')
       await conferirSenha(senha, await this.hashFalso)
     }
@@ -89,7 +87,6 @@ export class PortalAlunoService {
     }
   }
 
-  /** Aluno do token; desativado ou apagado perde o acesso (401). */
   private async aluno(alunoId: bigint) {
     const a = await this.db.alunos.findUnique({ where: { id: alunoId }, include: { planos: true } })
     if (!a || !a.ativo) throw new HttpErro(401, 'Acesso encerrado. Procure a academia.')

@@ -1,7 +1,3 @@
-/**
- * Datas no estilo java.time. LocalDate é representado como string "AAAA-MM-DD"; a conversão
- * para o Date do Prisma (colunas DATE chegam como meia-noite UTC) fica só nas bordas.
- */
 
 export type LocalDate = string
 
@@ -25,7 +21,6 @@ export function diasNoMes(ano: number, mes: number): number {
   return new Date(Date.UTC(ano, mes, 0)).getUTCDate()
 }
 
-/** Valida e normaliza "AAAA-MM-DD" (lança RangeError se a data não existe). */
 export function dataValida(s: string): LocalDate {
   const [a, m, d] = partes(s)
   if (m < 1 || m > 12 || d < 1 || d > diasNoMes(a, m)) throw new RangeError(`Data inválida: ${s}`)
@@ -70,7 +65,6 @@ export function somarDias(d: LocalDate, n: number): LocalDate {
   return deEpochDia(paraEpochDia(d) + n)
 }
 
-/** Igual ao LocalDate.plusMonths: ajusta o dia para o último do mês quando necessário. */
 export function somarMeses(d: LocalDate, n: number): LocalDate {
   const [a, m, di] = partes(d)
   const total = a * 12 + (m - 1) + n
@@ -83,12 +77,10 @@ export function somarAnos(d: LocalDate, n: number): LocalDate {
   return somarMeses(d, n * 12)
 }
 
-/** ChronoUnit.DAYS.between(a, b). */
 export function diasEntre(a: LocalDate, b: LocalDate): number {
   return paraEpochDia(b) - paraEpochDia(a)
 }
 
-/** ChronoUnit.MONTHS.between(a, b): meses completos (pode ser negativo). */
 export function mesesEntre(a: LocalDate, b: LocalDate): number {
   const [aa, am, ad] = partes(a)
   const [ba, bm, bd] = partes(b)
@@ -98,7 +90,6 @@ export function mesesEntre(a: LocalDate, b: LocalDate): number {
   return total
 }
 
-/** Period.between(a, b).getYears(). */
 export function anosEntre(a: LocalDate, b: LocalDate): number {
   const m = mesesEntre(a, b)
   return m < 0 ? Math.ceil(m / 12) : Math.floor(m / 12)
@@ -123,13 +114,11 @@ export function comDia(d: LocalDate, novoDia: number): LocalDate {
   return de(a, m, novoDia)
 }
 
-/** DayOfWeek ISO: 1 = segunda ... 7 = domingo. */
 export function diaDaSemana(d: LocalDate): number {
   const w = new Date(paraEpochDia(d) * 86_400_000).getUTCDay()
   return w === 0 ? 7 : w
 }
 
-/** Coluna DATE do Prisma (meia-noite UTC) → LocalDate. */
 export function dataDoBanco(d: Date): LocalDate
 export function dataDoBanco(d: Date | null | undefined): LocalDate | null
 export function dataDoBanco(d: Date | null | undefined): LocalDate | null {
@@ -137,7 +126,6 @@ export function dataDoBanco(d: Date | null | undefined): LocalDate | null {
   return montar(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate())
 }
 
-/** LocalDate → Date para gravar numa coluna DATE do Prisma. */
 export function dataParaBanco(d: LocalDate): Date
 export function dataParaBanco(d: LocalDate | null | undefined): Date | null
 export function dataParaBanco(d: LocalDate | null | undefined): Date | null {
@@ -146,7 +134,6 @@ export function dataParaBanco(d: LocalDate | null | undefined): Date | null {
   return new Date(Date.UTC(a, m - 1, di))
 }
 
-/** YearMonth "AAAA-MM". */
 export type AnoMes = string
 
 export function anoMesValido(s: string): AnoMes {

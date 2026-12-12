@@ -125,7 +125,6 @@ export function ConviteNotificacoes({ perfil }: { perfil: PerfilPush }) {
     try {
       localStorage.setItem(CHAVE_CONVITE, '1')
     } catch {
-      /* armazenamento indisponível */
     }
   }
 

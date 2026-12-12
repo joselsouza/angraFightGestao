@@ -1,6 +1,4 @@
 #!/bin/sh
-# Alternativa ao docker-compose: sobe um Postgres local (Homebrew/apt) só para este projeto,
-# com dados em .local/pgdata e na porta 54329. Cria angrafight_dev e angrafight_test.
 set -e
 cd "$(dirname "$0")/.."
 PGDATA=.local/pgdata

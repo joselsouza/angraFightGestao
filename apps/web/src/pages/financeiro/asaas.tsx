@@ -75,10 +75,8 @@ export function BotaoCopiar({ link, pequeno = true, rotulo = 'Copiar link' }: { 
   )
 }
 
-/** Quem recebe a mensagem: o responsável, se houver, ou o próprio aluno. */
 export type Contatavel = Pick<Mensalidade, 'alunoNome' | 'alunoTelefone' | 'responsavelNome' | 'responsavelTelefone'>
 
-/** Dados usados na mensagem de WhatsApp de uma cobrança ou mensalidade. */
 export type CobrancaComLink = Contatavel & { link: string | null; valor: number; vencimento: string | null; descricao?: string | null }
 
 export function contato(c: Contatavel) {

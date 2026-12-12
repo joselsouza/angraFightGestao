@@ -3,7 +3,6 @@ import type { turma_horarios, turmas } from '../../generated/prisma/client.js'
 import { NaoEncontradoException, NegocioException } from '../../lib/erros.js'
 import { num } from '../../lib/json.js'
 
-/** "HH:mm:ss" ↔ coluna TIME (o Prisma usa Date em 1970-01-01 UTC). */
 export function horaDoBanco(d: Date): string {
   return d.toISOString().slice(11, 19)
 }
@@ -109,7 +108,6 @@ export class TurmaService {
   private async salvar(id: bigint | null, req: TurmaRequest): Promise<bigint> {
     const novos = (req.horarios ?? []).filter((h): h is HorarioDto => h !== null)
     this.validarHorarios(novos)
-    // O Java ordena a lista (dia, início) antes de gravar: os ids novos saem nessa ordem.
     novos.sort((a, b) => a.diaSemana - b.diaSemana || (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0))
     const dados = {
       nome: req.nome.trim(),
@@ -122,8 +120,6 @@ export class TurmaService {
       const existentes = new Map(
         (await tx.turma_horarios.findMany({ where: { turma_id: turma.id } })).map((h) => [Number(h.id), h]),
       )
-      // Igual ao orphanRemoval do JPA: horário com id existente é atualizado; os demais são criados;
-      // os que sumiram da lista são apagados.
       const manter = new Set<number>()
       const operacoes: (() => Promise<unknown>)[] = []
       for (const dto of novos) {

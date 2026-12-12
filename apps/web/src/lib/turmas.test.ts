@@ -16,8 +16,8 @@ describe('turmas', () => {
   afterEach(() => vi.useRealTimers())
 
   test('dia da semana com domingo = 7', () => {
-    expect(diaSemana('2026-03-09')).toBe(1) // segunda
-    expect(diaSemana('2026-03-15')).toBe(7) // domingo
+    expect(diaSemana('2026-03-09')).toBe(1)
+    expect(diaSemana('2026-03-15')).toBe(7)
   })
 
   test('valor do seletor ida e volta', () => {

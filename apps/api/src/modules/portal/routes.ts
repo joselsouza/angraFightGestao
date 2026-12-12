@@ -18,7 +18,6 @@ const SenhaSchema = objeto({
   novaSenha: textoObrigatorio({ min: 6, max: 72, msgTamanho: 'deve ter entre 6 e 72 caracteres' }),
 })
 
-/** Claim "aid" do token de aluno (a segurança já exigiu o escopo ALUNO). */
 export function alunoDoToken(req: Request): bigint {
   const aid = quem(req).aid
   if (typeof aid !== 'number') throw new HttpErro(500)
@@ -65,7 +64,6 @@ export function rotasPortal(ctx: Contexto): Router {
     res.json(await service.graduacoes(alunoDoToken(req)))
   })
 
-  // Acesso do aluno ao portal, visto pela equipe.
   r.get('/api/alunos/:id/acesso', async (req, res) => {
     res.json(await service.situacao(idDoCaminho(req)))
   })

@@ -1,4 +1,3 @@
-/** String.compareToIgnoreCase do Java (compara caractere a caractere, sem levar em conta a caixa). */
 export function compararIgnorandoCaixa(a: string, b: string): number {
   const n = Math.min(a.length, b.length)
   for (let i = 0; i < n; i++) {
@@ -17,7 +16,6 @@ export function compararIgnorandoCaixa(a: string, b: string): number {
   return a.length - b.length
 }
 
-/** Mantém só os dígitos. */
 export function digitos(s: string | null | undefined): string {
   return (s ?? '').replace(/\D/g, '')
 }

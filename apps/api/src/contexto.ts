@@ -7,7 +7,6 @@ import { TentativasLogin } from './modules/portal/tentativas.js'
 import { AvisosPush } from './modules/push/avisos.js'
 import { PushService } from './modules/push/service.js'
 
-/** Dependências compartilhadas pelos módulos (o "container" que o Spring montava sozinho). */
 export interface Contexto {
   env: Env
   db: Db

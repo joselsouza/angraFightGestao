@@ -55,7 +55,6 @@ export function rotasFinanceiro(ctx: Contexto): Router {
 
   r.post(`${base}/mensalidades/:id/link`, async (req, res) => {
     const id = idDoCaminho(req)
-    // @RequestBody(required = false): sem corpo é o mesmo que sem CPF.
     const corpo = req.body === undefined ? { cpf: null } : lerCorpo(LinkSchema, req.body)
     res.json(await service.gerarLink(id, corpo.cpf))
   })

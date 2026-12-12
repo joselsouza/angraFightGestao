@@ -94,7 +94,6 @@ export function rotasAlunos(ctx: Contexto): Router {
 
   r.get('/api/alunos/:id', async (req, res) => {
     if (!/^\d+$/.test(String(req.params.id))) {
-      // GET /{id:\d+} não casa: o Spring responde 405 (o caminho existe para PUT e DELETE)
       res.setHeader('Allow', 'DELETE, PUT')
       throw new ErroPadrao(405)
     }

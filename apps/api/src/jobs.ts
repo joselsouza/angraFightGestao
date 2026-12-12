@@ -5,7 +5,6 @@ import { CobrancaService } from './modules/cobranca/service.js'
 import { pingKeepAlive } from './modules/health/routes.js'
 import { FinanceiroService } from './modules/financeiro/service.js'
 
-/** Gera as mensalidades do mês (MensalidadeScheduler): na subida e no cron. */
 export async function gerarMensalidadesDoMes(ctx: Contexto): Promise<void> {
   const financeiro = new FinanceiroService(ctx)
   const mes = anoMesDe(financeiro.hoje())
@@ -20,7 +19,6 @@ export async function gerarMensalidadesDoMes(ctx: Contexto): Promise<void> {
   }
 }
 
-/** Confere no Asaas as mensalidades e cobranças em aberto (CobrancaScheduler). */
 export async function sincronizarAsaas(ctx: Contexto): Promise<void> {
   if (!ctx.asaas.isConfigurado()) return
   try {
@@ -31,7 +29,6 @@ export async function sincronizarAsaas(ctx: Contexto): Promise<void> {
   }
 }
 
-/** Ping diário no banco (KeepAliveService.pingDiario). */
 export async function keepAliveDiario(ctx: Contexto): Promise<void> {
   try {
     ctx.log.info(`Keep-alive do banco OK em ${(await pingKeepAlive(ctx.db, 'backend')).toISOString()}`)
@@ -40,7 +37,6 @@ export async function keepAliveDiario(ctx: Contexto): Promise<void> {
   }
 }
 
-/** Liga as tarefas agendadas (as expressões cron do Spring têm segundos: 6 campos). */
 export function iniciarJobs(ctx: Contexto): Cron[] {
   const fuso = ctx.env.APP_TIMEZONE
   const jobs = [

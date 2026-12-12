@@ -42,7 +42,6 @@ describe('BarraGraduacao', () => {
     expect(p.situacao).toBe('PODE_RECEBER_GRAU')
     expect(p.percentual).toBe(100)
     expect(p.previa).toBe(2)
-    // treino antes do início da contagem não muda nada
     expect(projetar(base, '2025-12-31', 2)).toBe(base)
   })
 

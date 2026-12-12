@@ -4,7 +4,6 @@ import { cpfMask, telefoneMask } from '../../lib/format'
 import { Erro, Modal, Pessoa, type EventoCampo } from '../../components/ui'
 import Icon from '../../components/Icon'
 
-/** Responsável no formulário: campos de texto (vazio = não informado). */
 export interface FormResponsavel {
   id: number | null
   nome: string

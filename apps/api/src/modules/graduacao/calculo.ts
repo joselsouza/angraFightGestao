@@ -10,7 +10,6 @@ export const SITUACOES = [
 ] as const
 export type SituacaoGraduacao = (typeof SITUACOES)[number]
 
-/** Os campos do aluno que entram no cálculo. */
 export interface AlunoGraduacao {
   id: number
   nome: string
@@ -55,7 +54,6 @@ export interface StatusGraduacao {
   treinosRestantes: number | null
 }
 
-/** Início da contagem: última graduação; sem ela, só a branca sem grau conta desde a matrícula. */
 export function inicioPeriodoGraduacao(a: Pick<AlunoGraduacao, 'dataUltimaGraduacao' | 'faixa' | 'graus' | 'dataInicio'>) {
   if (a.dataUltimaGraduacao) return a.dataUltimaGraduacao
   return a.faixa === 'BRANCA' && a.graus === 0 ? a.dataInicio : null
@@ -73,7 +71,6 @@ interface Etapa {
   proximoGrau: number | null
 }
 
-/** Situação de graduação do aluno (GraduacaoService.calcular do Java). */
 export function calcular(a: AlunoGraduacao, regra: Regra | null, presencasNoPeriodo: number, hoje: LocalDate): StatusGraduacao {
   const minPresencas = regra ? regra.presencasMinimas : 0
   const temGrauAReceber = a.graus < grausMaximos(a.faixa)
@@ -149,7 +146,6 @@ function montar(
   }
 }
 
-/** Ordem da lista: aptos primeiro, depois maior percentual, depois nome (String.compareTo). */
 export function ordenarStatus(lista: StatusGraduacao[]): StatusGraduacao[] {
   return [...lista].sort(
     (x, y) =>
@@ -165,10 +161,6 @@ export interface PlanoFaixa {
   faixas: Faixa[]
 }
 
-/**
- * Planos candidatos para a nova faixa: o atual, se cobre a faixa; senão os ativos da faixa do
- * mesmo tipo do atual; senão todos os ativos da faixa.
- */
 export function escolherPlanos(atual: PlanoFaixa | null, novaFaixa: Faixa, ativosDaFaixa: PlanoFaixa[]): PlanoFaixa[] {
   if (atual && atual.ativo && atual.faixas.includes(novaFaixa)) return [atual]
   if (atual) {

@@ -1,6 +1,3 @@
-/**
- * Fluxos críticos do front-end com a API simulada (fetch falso): login da equipe e chamada manual.
- */
 import type { Aluno, Turma } from '@angrafight/shared'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -18,7 +15,6 @@ interface Chamado {
   corpo: unknown
 }
 
-/** Instala um fetch falso: `rotas` responde por "MÉTODO caminho" (caminho com query). */
 function apiFalsa(rotas: Record<string, (corpo: unknown) => [number, unknown]>) {
   const chamadas: Chamado[] = []
   vi.stubGlobal(

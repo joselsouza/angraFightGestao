@@ -1,13 +1,6 @@
 import { createHash } from 'node:crypto'
 import jwt from 'jsonwebtoken'
 
-/**
- * JWT HS256 compatível com o TokenService/SecurityConfig do Java:
- *  - chave = SHA-256(APP_JWT_SECRET);
- *  - claims: iss "angrafight-gestao", sub, scope, nome e uid (equipe) ou aid (aluno);
- *  - validade de APP_JWT_EXPIRATION_HOURS horas; 60s de tolerância no relógio (padrão do Spring).
- * Um token emitido pelo Java vale no Node e vice-versa.
- */
 export const EMISSOR = 'angrafight-gestao'
 
 export interface Claims {
@@ -56,7 +49,6 @@ export class ServicoDeTokens {
     return this.assinar({ sub: `aluno:${Number(a.id)}`, aid: Number(a.id), nome: a.nome, scope: 'ALUNO' }, agora)
   }
 
-  /** Lança erro se a assinatura não confere ou o token expirou. */
   verificar(valor: string): Claims {
     const c = jwt.verify(valor, this.chave, { algorithms: ['HS256'], clockTolerance: 60 })
     if (typeof c === 'string' || typeof c.sub !== 'string') throw new Error('token sem subject')

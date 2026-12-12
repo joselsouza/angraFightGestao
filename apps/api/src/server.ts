@@ -22,7 +22,6 @@ void gerarMiniaturasFaltantes(ctx)
 const app = criarApp(ctx)
 const servidor = app.listen(env.PORT, () => {
   log.info(`API AngraFight ouvindo na porta ${env.PORT}`)
-  // ApplicationReadyEvent: os jobs (e a geração do mês) começam com o servidor de pé.
   const jobs = env.APP_JOBS ? iniciarJobs(ctx) : []
   process.once('beforeExit', () => jobs.forEach((j) => j.stop()))
 })

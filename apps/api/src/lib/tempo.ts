@@ -1,9 +1,5 @@
 import { anoMesDe, type AnoMes, type LocalDate } from './data.js'
 
-/**
- * Relógio da aplicação (o Clock do Java), sempre no fuso da academia.
- * Nos testes, use vi.setSystemTime para fixar o "agora".
- */
 export const FUSO = 'America/Sao_Paulo'
 
 let fuso = FUSO
@@ -37,33 +33,25 @@ function partesNoFuso(d: Date): Record<string, string> {
   return r
 }
 
-/** LocalDate.now(clock). */
 export function hoje(): LocalDate {
   const p = partesNoFuso(agora())
   return `${p.year}-${p.month}-${p.day}`
 }
 
-/** YearMonth.now(clock). */
 export function mesAtual(): AnoMes {
   return anoMesDe(hoje())
 }
 
-/** LocalDate de um instante, no fuso da academia. */
 export function dataNoFuso(d: Date): LocalDate {
   const p = partesNoFuso(d)
   return `${p.year}-${p.month}-${p.day}`
 }
 
-/** "HH:mm" de um instante, no fuso da academia. */
 export function horaNoFuso(d: Date): string {
   const p = partesNoFuso(d)
   return `${p.hour}:${p.minute}`
 }
 
-/**
- * OffsetDateTime como o Jackson do Spring escreve (ex.: "2026-12-12T11:12:20.093-03:00"),
- * ajustado para o fuso da academia.
- */
 export function offsetDateTime(d: Date): string
 export function offsetDateTime(d: Date | null | undefined): string | null
 export function offsetDateTime(d: Date | null | undefined): string | null {
@@ -75,7 +63,6 @@ export function offsetDateTime(d: Date | null | undefined): string | null {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${frac}${off}`
 }
 
-/** Instant como o Jackson escreve (UTC, "Z"). */
 export function instant(d: Date): string {
   return d.toISOString()
 }

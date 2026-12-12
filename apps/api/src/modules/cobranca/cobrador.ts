@@ -19,7 +19,6 @@ export interface Situacao {
   excluido: boolean
 }
 
-/** Descrição da cobrança: quando o pagador é o responsável, cita o aluno. */
 export function descricaoPara(aluno: Pick<AlunoPagador, 'nome' | 'responsavel'>, descricao: string): string {
   if (!aluno.responsavel || descricao.includes(aluno.nome)) return descricao
   const sufixo = ' - aluno(a): ' + aluno.nome
@@ -41,7 +40,6 @@ export function situacao(p: Pagamento): Situacao {
 
 const soDigitos = (t: string | null) => (t === null ? null : digitos(t))
 
-/** Emite e consulta cobranças avulsas no Asaas para um aluno (AsaasCobrador do Java). */
 export class AsaasCobrador {
   constructor(readonly asaas: AsaasClient) {}
 

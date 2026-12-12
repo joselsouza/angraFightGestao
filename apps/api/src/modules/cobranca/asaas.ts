@@ -59,7 +59,6 @@ export interface Evento {
   payment?: Pagamento | null
 }
 
-/** Cobrança apagada no Asaas (HTTP 404). */
 export class NaoExisteNoAsaas extends NegocioException {
   constructor() {
     super('Cobrança não encontrada no Asaas (pode ter sido excluída pelo painel).')
@@ -75,12 +74,10 @@ class RespostaComErro extends Error {
   }
 }
 
-/** Sem campos nulos (@JsonInclude(NON_NULL)). */
 function semNulos(o: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined))
 }
 
-/** Cliente HTTP da API v3 do Asaas (AsaasClient do Java). */
 export class AsaasClient {
   readonly configurado: boolean
   readonly sandbox: boolean
@@ -185,7 +182,6 @@ export class AsaasClient {
         return 'Asaas: ' + erro.errors.map((i) => i.description).filter((d) => d !== null && d !== undefined).join(' ')
       }
     } catch {
-      // corpo não é JSON
     }
     this.log?.warn(`Erro do Asaas ${e.status}: ${e.corpo}`)
     return `Asaas respondeu com erro ${e.status}.`

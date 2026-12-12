@@ -11,7 +11,6 @@ import { ambienteDeTeste, loginEquipe, tokenAluno } from './helpers.js'
 const t = ambienteDeTeste()
 const hmac = (k: Buffer, d: Buffer) => createHmac('sha256', k).update(d).digest()
 
-/** Decifra como o navegador faria (RFC 8291). */
 function decifrar(corpo: Buffer, navegador: ReturnType<typeof createECDH>, auth: Buffer): string {
   const salt = corpo.subarray(0, 16)
   expect(corpo.readUInt32BE(16)).toBe(4096)
@@ -159,7 +158,6 @@ describe('rotas de push (port do PushSegurancaTest) e envio', () => {
     const nav = navegador()
     const equipe = await loginEquipe(t)
     const u = await t.db.usuarios.findFirstOrThrow()
-    // gravado direto no banco: a rota só aceita serviços de push conhecidos (https)
     await t.db.push_inscricoes.create({ data: { endpoint: url, p256dh: nav.p256dh, auth: nav.authB64, usuario_id: u.id } })
     expect((await request(t.app).post('/api/push/teste').set('Authorization', equipe)).status).toBe(204)
     await t.ctx.push.ocioso()

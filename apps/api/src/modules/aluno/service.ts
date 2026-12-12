@@ -49,7 +49,6 @@ export interface ConferenciaGraduacaoRequest {
   dataUltimaGraduacao: LocalDate | null
 }
 
-/** Aluno sem as colunas pesadas, com plano e responsável. */
 export type AlunoCompleto = Omit<alunos, 'foto' | 'face_descriptor'> & {
   planos: planos | null
   responsaveis: responsaveis | null
@@ -149,7 +148,6 @@ export class AlunoService {
     return this.completo(this.db, id)
   }
 
-  /** Muda faixa/grau; se mudou, o exame agendado deixa de valer. */
   private static graduacao(atual: { faixa: string; graus: number } | null, faixa: Faixa, graus: number) {
     const mudou = !atual || atual.faixa !== faixa || atual.graus !== graus
     return { faixa, graus, ...(mudou ? { data_exame_faixa: null } : {}) }
@@ -180,7 +178,6 @@ export class AlunoService {
     return r.id
   }
 
-  /** aplicarDados + aplicarMidia do Java, numa transação só. */
   private async aplicar(atual: AlunoCompleto | null, req: AlunoRequest): Promise<bigint> {
     validarGraus(req.faixa, req.graus)
     if (req.foto !== null && req.foto.length > TAMANHO_MAX_FOTO) {

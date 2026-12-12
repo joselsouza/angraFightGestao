@@ -1,9 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
 
-/**
- * E2E no navegador: site (build de produção, vite preview :4173) + API Node (:8181) com banco LOCAL.
- * Fotos de teste: retratos de domínio público baixados por e2e/baixar-fotos.sh para .local/e2e-fotos.
- */
 export default defineConfig({
   testDir: './testes',
   fullyParallel: false,
@@ -16,7 +12,6 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     timezoneId: 'America/Sao_Paulo',
     locale: 'pt-BR',
-    // trace desligado: a gravação de snapshots trava a análise facial (WebGL no worker)
     trace: 'off',
     screenshot: 'only-on-failure',
     ...devices['Desktop Chrome'],

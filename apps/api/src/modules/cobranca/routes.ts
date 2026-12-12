@@ -23,7 +23,6 @@ const CobrancaSchema = objeto({
   email: texto({ email: true, max: 160 }),
 })
 
-// Evento do webhook: o Jackson ignora campos desconhecidos e converte escalares em texto.
 const textoLivre = z
   .union([z.string(), z.number(), z.boolean(), z.null()])
   .optional()

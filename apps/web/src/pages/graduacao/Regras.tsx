@@ -7,7 +7,6 @@ import { Cabecalho, Erro, Faixa, Spinner, useCarregar } from '../../components/u
 const CAMPOS = ['presencasMinimas', 'mesesMinimosGrau', 'mesesMinimos'] as const
 type Campo = (typeof CAMPOS)[number]
 
-/** Linha editável: os números viram texto enquanto o usuário digita. */
 type FormRegra = Pick<RegraGraduacao, 'faixa'> & Record<Campo, number | string>
 
 const soTreinos = (r: FormRegra) => Number(r.mesesMinimos) === 0 && Number(r.mesesMinimosGrau) === 0

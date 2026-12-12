@@ -26,7 +26,6 @@ const PlanoRequest = objeto({
   faixas: lista(enumeracao(FAIXAS)),
 })
 
-/** Faixas em ordem de graduação, sem repetir (EnumSet do Java). */
 export function faixasOrdenadas(faixas: string[]): Faixa[] {
   return [...new Set(faixas as Faixa[])].sort((a, b) => ordemFaixa(a) - ordemFaixa(b))
 }

@@ -151,7 +151,6 @@ export interface Carregamento<T> {
   recarregar: () => Promise<void>
 }
 
-/** Carrega dados ao montar e quando `deps` mudam; com `chave`, mostra o último valor enquanto recarrega. */
 export function useCarregar<T>(fn: () => Promise<T>, deps: DependencyList = [], chave: string | null = null): Carregamento<T> {
   const [estado, setEstado] = useState<Omit<Carregamento<T>, 'recarregar'>>(() => ({
     dados: chave ? ((cache.get(chave) as T | undefined) ?? null) : null,
@@ -176,5 +175,4 @@ export function useCarregar<T>(fn: () => Promise<T>, deps: DependencyList = [], 
   return { ...estado, recarregar }
 }
 
-/** Evento de mudança de qualquer campo de formulário. */
 export type EventoCampo = ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { chaveJwt, ServicoDeTokens } from './token.js'
 
 const SEGREDO_JAVA = 'segredo-de-paridade-com-mais-de-32-caracteres'
-/** Token emitido pelo back-end Java (POST /api/auth/login) com o segredo acima. */
 const TOKEN_DO_JAVA =
   'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkB0ZXN0ZS5jb20iLCJ1aWQiOjEsInNjb3BlIjoiQURNSU4iLCJpc3MiOiJhbmdyYWZpZ2h0LWdlc3RhbyIsIm5vbWUiOiJBZG1pbiBUZXN0ZSIsImV4cCI6MTc5NzEyODUxOCwiaWF0IjoxNzk3MDg1MzE4fQ.bbg70vvB_516g9ZJ0Nkb-2wrnTiGUB-YcPrJ6HKGlPU'
 

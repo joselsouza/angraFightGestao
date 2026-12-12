@@ -1,5 +1,3 @@
-# CI do monorepo AngraFight (TypeScript). Vale quando esta pasta for a raiz do repositório.
-# Só verifica: lint, typecheck, testes, build e a imagem Docker da API. Não faz deploy.
 name: CI
 
 on:
@@ -20,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      # Banco descartável só para os testes (o global-setup recria o schema a cada execução).
       postgres:
         image: postgres:17-alpine
         env:

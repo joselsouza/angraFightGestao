@@ -7,7 +7,6 @@ import { FORMATO_INVALIDO } from '../../lib/validacao.js'
 import { alunoDoToken } from '../portal/routes.js'
 import type { Inscricao } from './service.js'
 
-// @RequestBody sem @Valid: só o formato é conferido; os campos podem faltar.
 const textoLivre = z
   .union([z.string(), z.number(), z.boolean(), z.null()])
   .optional()

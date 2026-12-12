@@ -6,20 +6,17 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
-      /** Claims do JWT de quem fez a requisição (se autenticado). */
       auth?: Claims
     }
   }
 }
 
-/** Escopos do JWT ("scope" separado por espaço, como o Spring lê). */
 export function escopos(c: Claims | undefined): Set<string> {
   return new Set((c?.scope ?? '').split(' ').filter(Boolean))
 }
 
 type Regra = { metodo?: string; padrao: RegExp; acesso: 'publico' | string[] }
 
-/** Padrão estilo Spring: "/api/aluno/**" casa "/api/aluno" e qualquer coisa abaixo. */
 function caminho(p: string): RegExp {
   if (p.endsWith('/**')) {
     const base = p.slice(0, -3).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -28,7 +25,6 @@ function caminho(p: string): RegExp {
   return new RegExp(`^${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
 }
 
-/** As mesmas regras, na mesma ordem, do SecurityConfig.filterChain do Java. */
 const REGRAS: Regra[] = [
   { metodo: 'OPTIONS', padrao: /^\/.*/, acesso: 'publico' },
   { padrao: caminho('/api/auth/login'), acesso: 'publico' },
@@ -56,7 +52,6 @@ function naoAutenticado(req: Request, res: Response, erro?: string): void {
   res.status(401).end()
 }
 
-/** Texto do erro como o Nimbus/Spring descreve no WWW-Authenticate. */
 function motivoDoErro(valor: string, e: unknown): string {
   const decodificado = jwt.decode(valor, { complete: true })
   if (!decodificado || typeof decodificado.payload === 'string') return 'Malformed token'
@@ -74,11 +69,6 @@ function semPermissao(res: Response): void {
   res.status(403).end()
 }
 
-/**
- * Autenticação (Bearer JWT) + autorização por caminho. Como no Spring Resource Server:
- *  - token presente e inválido → 401 em qualquer rota;
- *  - rota protegida sem token → 401; com token sem o escopo exigido → 403 (corpo vazio).
- */
 export function seguranca(tokens: ServicoDeTokens): RequestHandler {
   return (req, res, next) => {
     const cab = req.headers.authorization

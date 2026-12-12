@@ -56,7 +56,6 @@ export function presencaResponse(p: PresencaCompleta) {
   }
 }
 
-/** Math.round(v * 10000) / 10000, como no Java. */
 function arredondar(v: number): number {
   return Math.round(v * 10_000) / 10_000
 }
@@ -71,12 +70,10 @@ export class PresencaService {
     this.turmas = new TurmaService(db)
   }
 
-  /** Presenças do período, da data mais recente para a mais antiga e por nome do aluno. */
   periodo(inicio: LocalDate, fim: LocalDate) {
     return this.db.presencas.findMany({
       where: { data: { gte: dataParaBanco(inicio), lte: dataParaBanco(fim) } },
       include: INCLUIR,
-      // O JPQL do Java não define o desempate; aqui ele é fixo pelo id.
       orderBy: [{ data: 'desc' }, { alunos: { nome: 'asc' } }, { id: 'asc' }],
     })
   }
@@ -200,7 +197,6 @@ export class PresencaService {
     }
   }
 
-  /** Total de alunos distintos por dia no intervalo (dias sem treino aparecem com 0). */
   async totaisPorDia(inicio: LocalDate, fim: LocalDate): Promise<{ data: LocalDate; total: number }[]> {
     const linhas = await this.db.$queryRaw<{ dia: string; total: bigint }[]>`
       SELECT to_char(d::date, 'YYYY-MM-DD') AS dia, count(DISTINCT p.aluno_id) AS total

@@ -4,19 +4,10 @@ import { ValidacaoException } from './erros.js'
 import { idiomaAtual } from './idioma.js'
 import { hoje as hojeNoFuso } from './tempo.js'
 
-/**
- * Validação do corpo das requisições, com o mesmo comportamento do Spring:
- *  - erro de tipo/formato (ex.: texto num campo numérico, enum desconhecido, data inválida)
- *    → 400 "Dados enviados em formato inválido." (HttpMessageNotReadableException);
- *  - regra violada (@NotBlank, @Size...) → 400 "campo: mensagem; campo: mensagem"
- *    com as mensagens em português do Hibernate Validator.
- *  - campos desconhecidos são ignorados e primitivos ausentes viram 0/false.
- */
 export const FORMATO_INVALIDO = 'Dados enviados em formato inválido.'
 
 const pt = () => idiomaAtual() === 'pt'
 
-/** Mensagens padrão do Hibernate Validator (pt_BR e inglês). */
 export const MSG = {
   get naoBranco() {
     return pt() ? 'não deve estar em branco' : 'must not be blank'
@@ -69,7 +60,6 @@ export interface RegrasTexto {
   naoVazio?: boolean
   min?: number
   max?: number
-  /** Mensagem própria para @Size (ex.: "deve ter entre 6 e 72 caracteres"). */
   msgTamanho?: string
   email?: boolean
   msgEmail?: string
@@ -102,12 +92,10 @@ function validarTexto(val: unknown, r: RegrasTexto, ctx: Ctx): string | null {
   return s
 }
 
-/** String opcional (pode vir nula). */
 export function texto(r: RegrasTexto = {}) {
   return z.unknown().transform((v, ctx) => validarTexto(v, r, ctx))
 }
 
-/** String obrigatória (@NotBlank por padrão). */
 export function textoObrigatorio(r: RegrasTexto = {}) {
   return z.unknown().transform((v, ctx) => validarTexto(v, { naoBranco: true, ...r }, ctx) as string)
 }
@@ -119,9 +107,7 @@ export interface RegrasNumero {
   max?: number
   positivo?: boolean
   positivoOuZero?: boolean
-  /** @DecimalMin(value, inclusive=false) */
   maiorQue?: number
-  /** @DecimalMin("x.xx"): texto exato do limite, como aparece na mensagem. */
   minDecimal?: string
   msgMinDecimal?: string
   inteiro?: boolean
@@ -138,7 +124,6 @@ function validarNumero(val: unknown, r: RegrasNumero, ctx: Ctx): number | null {
   else return formato(ctx)
   if (!Number.isFinite(n)) return formato(ctx)
   if (r.inteiro && !Number.isInteger(n)) {
-    // Jackson trunca decimais ao ler um inteiro (ACCEPT_FLOAT_AS_INT ligado por padrão)
     n = Math.trunc(n)
   }
   if (r.min !== undefined && n < r.min) regra(ctx, MSG.min(r.min))
@@ -150,7 +135,6 @@ function validarNumero(val: unknown, r: RegrasNumero, ctx: Ctx): number | null {
   return n
 }
 
-/** Integer/Long/BigDecimal (objeto: pode vir nulo). */
 export function numero(r: RegrasNumero = {}) {
   return z.unknown().transform((v, ctx) => validarNumero(v, r, ctx))
 }
@@ -159,7 +143,6 @@ export function inteiro(r: RegrasNumero = {}) {
   return numero({ ...r, inteiro: true })
 }
 
-/** int/double primitivo: ausente vira 0 (fail-on-null-for-primitives: false). */
 export function inteiroPrimitivo(r: Omit<RegrasNumero, 'naoNulo'> = {}) {
   return z.unknown().transform((v, ctx) => validarNumero(v ?? 0, { ...r, inteiro: true }, ctx) as number)
 }
@@ -180,7 +163,6 @@ function validarBooleano(val: unknown, ctx: Ctx): boolean | null {
   return formato(ctx)
 }
 
-/** Boolean (objeto: pode vir nulo). */
 export function booleano(r: { naoNulo?: boolean } = {}) {
   return z.unknown().transform((v, ctx) => {
     const b = validarBooleano(v, ctx)
@@ -189,7 +171,6 @@ export function booleano(r: { naoNulo?: boolean } = {}) {
   })
 }
 
-/** boolean primitivo: ausente vira false. */
 export function booleanoPrimitivo() {
   return z.unknown().transform((v, ctx) => validarBooleano(v, ctx) ?? false)
 }
@@ -216,7 +197,6 @@ function validarData(val: unknown, r: RegrasData, ctx: Ctx): LocalDate | null {
   return val
 }
 
-/** LocalDate "AAAA-MM-DD". */
 export function data(r: RegrasData = {}) {
   return z.unknown().transform((v, ctx) => validarData(v, r, ctx))
 }
@@ -225,7 +205,6 @@ export function dataObrigatoria(r: RegrasData = {}) {
   return z.unknown().transform((v, ctx) => validarData(v, { naoNulo: true, ...r }, ctx) as LocalDate)
 }
 
-/** LocalTime "HH:mm" ou "HH:mm:ss". Devolve sempre "HH:mm:ss". */
 export function hora(r: { naoNulo?: boolean } = {}) {
   return z.unknown().transform((v, ctx) => {
     if (v === undefined || v === null) {
@@ -238,7 +217,6 @@ export function hora(r: { naoNulo?: boolean } = {}) {
   })
 }
 
-/** Enum Java: valor fora da lista → formato inválido. */
 export function enumeracao<const T extends readonly string[]>(
   valores: T,
   r: { naoNulo?: boolean; msgNaoNulo?: string } = {},
@@ -257,7 +235,6 @@ export function enumeracaoObrigatoria<const T extends readonly string[]>(valores
   return enumeracao(valores, { naoNulo: true, msgNaoNulo }) as unknown as z.ZodType<T[number], unknown>
 }
 
-/** Valida um valor com outro schema e repassa os erros (com o caminho) para o contexto atual. */
 function aninhado<S extends z.ZodType>(schema: S, v: unknown, ctx: Ctx, prefixo: PropertyKey[]): z.output<S> {
   const r = schema.safeParse(v)
   if (r.success) return r.data
@@ -267,7 +244,6 @@ function aninhado<S extends z.ZodType>(schema: S, v: unknown, ctx: Ctx, prefixo:
   return z.NEVER
 }
 
-/** List<T>: nulo continua nulo; elemento inválido segue as regras do item. */
 export function lista<S extends z.ZodType>(
   item: S,
   r: { naoNulo?: boolean; naoVazio?: boolean; max?: number; itemNaoNulo?: boolean } = {},
@@ -291,7 +267,6 @@ export function lista<S extends z.ZodType>(
   })
 }
 
-/** Campos ausentes viram null, como o Jackson faz ao montar um record. */
 function completar(shape: z.ZodRawShape, v: unknown): unknown {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return v
   const r: Record<string, unknown> = {}
@@ -299,7 +274,6 @@ function completar(shape: z.ZodRawShape, v: unknown): unknown {
   return { ...r, ...(v as Record<string, unknown>) }
 }
 
-/** Objeto do corpo (record Java). Corpo ausente ou que não é objeto → formato inválido. */
 export function objeto<S extends z.ZodRawShape>(shape: S) {
   return z
     .unknown()
@@ -310,7 +284,6 @@ export function objeto<S extends z.ZodRawShape>(shape: S) {
     .pipe(z.object(shape))
 }
 
-/** Objeto aninhado opcional (campo que pode vir nulo). */
 export function objetoOpcional<S extends z.ZodRawShape>(shape: S) {
   const obj = z.object(shape)
   return z.unknown().transform((v, ctx): z.output<typeof obj> | null => {
@@ -320,7 +293,6 @@ export function objetoOpcional<S extends z.ZodRawShape>(shape: S) {
   })
 }
 
-/** Lê e valida o corpo; lança ValidacaoException com a mensagem no formato do Spring. */
 export function lerCorpo<S extends z.ZodType>(schema: S, corpo: unknown): z.output<S> {
   const r = schema.safeParse(corpo)
   if (r.success) return r.data

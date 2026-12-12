@@ -19,7 +19,6 @@ export interface Inscricao {
   auth: string | null
 }
 
-/** JSON da notificação, montado à mão como no Java (mesma ordem e escapes). */
 export function notificacaoJson(n: Notificacao | { titulo: string | null; corpo: string | null; url: string | null; tag: string | null }): string {
   const texto = (s: string | null) => {
     if (s === null) return 'null'
@@ -66,7 +65,6 @@ interface Destino {
   auth: string
 }
 
-/** Inscrições e envio de Web Push (PushService do Java). Os envios saem numa fila, um por vez. */
 export class PushService implements Entregador {
   private chaves: Promise<ChavesVapid> | null = null
   private fila: Promise<void> = Promise.resolve()
@@ -138,7 +136,6 @@ export class PushService implements Entregador {
     )
   }
 
-  /** Espera os envios pendentes (usado nos testes e no desligamento). */
   ocioso(): Promise<void> {
     return this.fila
   }

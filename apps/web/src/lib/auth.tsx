@@ -4,7 +4,6 @@ import { limparCache } from '../components/ui'
 import { api, setUnauthorizedHandler, tokenStore } from './api'
 import { esquecerPushAoSair } from './push'
 
-/** Usuário logado: da equipe (email) ou aluno (senhaPadrao). */
 export interface UsuarioLogado {
   nome: string
   perfil: Scope
@@ -44,7 +43,6 @@ function gravar(chave: string, valor: string): void {
   try {
     localStorage.setItem(chave, valor)
   } catch {
-    /* armazenamento indisponível */
   }
 }
 
@@ -57,7 +55,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.removeItem(USER_KEY)
     } catch {
-      /* armazenamento indisponível */
     }
     setUsuario(null)
   }, [])
@@ -112,7 +109,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
-/** Contexto de autenticação (só use dentro de <AuthProvider>). */
 export function useAuth(): Autenticacao {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth fora do AuthProvider')

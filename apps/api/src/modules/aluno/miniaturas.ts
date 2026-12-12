@@ -1,14 +1,9 @@
 import sharp from 'sharp'
 import type { Contexto } from '../../contexto.js'
 
-/** Lado máximo da miniatura (igual ao Miniaturas.LADO do Java). */
 export const LADO = 96
 const QUALIDADE = 80
 
-/**
- * Gera a miniatura (JPEG ~96px, fundo branco, qualidade 0.8) a partir de uma foto em data URL.
- * Devolve null se a foto não for uma imagem legível (como o Java).
- */
 export async function gerarMiniatura(fotoDataUrl: string): Promise<string | null> {
   try {
     const virgula = fotoDataUrl.indexOf(',')
@@ -31,7 +26,6 @@ export async function gerarMiniatura(fotoDataUrl: string): Promise<string | null
   }
 }
 
-/** MiniaturaBackfill: na subida, gera as miniaturas que faltam. */
 export async function gerarMiniaturasFaltantes(ctx: Contexto): Promise<void> {
   try {
     const pendentes = await ctx.db.alunos.findMany({

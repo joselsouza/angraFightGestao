@@ -17,7 +17,6 @@ export type FormaPagamento = (typeof FORMAS_PAGAMENTO)[number]
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 
-/** DateTimeFormatter "MMMM/yyyy" em pt-BR. */
 export function mesPorExtenso(d: LocalDate | AnoMes): string {
   const [a, m] = d.split('-')
   return `${MESES[Number(m) - 1]}/${a}`
@@ -30,7 +29,6 @@ export interface PagamentoRequest {
   observacao: string | null
 }
 
-/** A mensalidade como entidade editável; `salvar` grava só o que mudou. */
 export interface Mensalidade {
   id: bigint
   aluno: AlunoPagador
@@ -51,7 +49,6 @@ const CAMPOS = ['valor', 'status', 'dataPagamento', 'formaPagamento', 'observaca
 const INCLUIR = { alunos: { include: { responsaveis: true } } } as const
 type Linha = Prisma.mensalidadesGetPayload<{ include: typeof INCLUIR }>
 
-/** Mesma instância de aluno/responsável para a mesma linha (como no contexto de persistência do JPA). */
 export class Identidades {
   private alunos = new Map<string, AlunoPagador>()
   private responsaveis = new Map<string, Responsavel>()
@@ -148,7 +145,6 @@ function somar(lista: Mensalidade[]): number {
   return Number(lista.reduce((t, m) => t.plus(m.valor), new Prisma.Decimal(0)))
 }
 
-/** Mensalidades: geração, baixa manual, links e conciliação com o Asaas (FinanceiroService do Java). */
 export class FinanceiroService {
   private readonly db: Db
   private readonly cobrador: AsaasCobrador
@@ -307,7 +303,6 @@ export class FinanceiroService {
     let verificadas = 0
     let pagas = 0
     const falhas: string[] = []
-    // O Java não ordena esta consulta; aqui a ordem é fixa pelo id.
     const lista = await this.carregar({ status: 'PENDENTE', asaas_pagamento_id: { not: null } }, [{ id: 'asc' }])
     for (const m of lista) {
       try {
@@ -323,7 +318,6 @@ export class FinanceiroService {
     return { verificadas, pagas, falhas }
   }
 
-  /** Webhook: true se o pagamento era de uma mensalidade. */
   async aoReceberPagamentoAsaas(pagamentoId: string, s: Situacao): Promise<boolean> {
     const l = await this.db.mensalidades.findUnique({ where: { asaas_pagamento_id: pagamentoId }, include: INCLUIR })
     if (!l) return false

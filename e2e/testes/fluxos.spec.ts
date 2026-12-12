@@ -1,7 +1,3 @@
-/**
- * Fluxos principais no navegador, em sequência e sobre o mesmo banco local (angrafight_e2e):
- * login → turma → alunos com foto → chamada → reconhecimento facial → graduação → mensalidades → portal.
- */
 import { expect, test, type ConsoleMessage, type Page } from '@playwright/test'
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +12,6 @@ let page: Page
 const avisos: string[] = []
 const workers: string[] = []
 
-/** Data local (America/Sao_Paulo) deslocada em meses, no formato AAAA-MM-DD. */
 function mesesAtras(n: number): string {
   const d = new Date()
   d.setMonth(d.getMonth() - n)
@@ -87,7 +82,6 @@ async function cadastrarAluno(dados: {
   if (dados.ultimaGraduacao) await page.locator('#graduacao').fill(dados.ultimaGraduacao)
   await page.getByLabel('Plano', { exact: true }).selectOption({ label: 'Mensal Adulto · R$ 150,00' })
 
-  // foto pela "Galeria": o input escondido recebe o arquivo, o worker acha o rosto e gera o vetor
   await page.locator('input[type=file]:not([capture])').setInputFiles(foto(dados.arquivo))
   await expect(page.getByText('✔ Rosto identificado na foto.')).toBeVisible({ timeout: 120_000 })
   await page.getByText(/autorizou/).click()
@@ -101,7 +95,6 @@ test('cadastro de alunos com foto (rosto detectado no worker TS)', async () => {
 
   await expect(page.getByRole('row', { name: /Barack Obama/ })).toBeVisible()
   await expect(page.getByRole('row', { name: /Joe Biden/ })).toBeVisible()
-  // o reconhecimento rodou no worker (face.worker), sem cair no modo "página"
   expect(workers.some((u) => /face\.worker/.test(u))).toBe(true)
   expect(avisos.filter((a) => a.includes('usando a página'))).toEqual([])
 })
@@ -122,7 +115,6 @@ test('reconhecimento facial da foto da turma', async () => {
   await expect(page.getByRole('button', { name: 'Escolher da galeria' })).toBeEnabled({ timeout: 120_000 })
   await page.locator('input[type=file][multiple]').setInputFiles(foto('turma.jpg'))
 
-  // 3 rostos: Obama (foto DIFERENTE da do cadastro) e Biden reconhecidos; Harris não cadastrada
   await expect(page.getByText(/Última foto: 3 rosto\(s\), 2 reconhecido\(s\), 1 não reconhecido\(s\)\./)).toBeVisible({
     timeout: 120_000,
   })
@@ -163,7 +155,6 @@ test('mensalidades: gerar o mês e receber', async () => {
   await modal.getByRole('button', { name: 'Confirmar pagamento' }).click()
   await expect(modal).toBeHidden()
   await expect(page.getByRole('row', { name: /Barack Obama/ }).getByText('Pago', { exact: true })).toBeVisible()
-  // vencimento no dia 10: depois disso a mensalidade em aberto aparece como atrasada
   const emAberto = new Date().getDate() > 10 ? 'Atrasado' : 'Pendente'
   await expect(page.getByRole('row', { name: /Joe Biden/ }).getByText(emAberto, { exact: true })).toBeVisible()
 })
@@ -196,7 +187,6 @@ test('portal do aluno: primeiro acesso, financeiro, presenças e graduações', 
 })
 
 test('portal do aluno: página de graduações com graduação (bug do <Faixa> sem import)', async () => {
-  // Biden recebeu grau; dá a ele um acesso e confere a página que quebrava no front-end atual.
   await page.getByRole('button', { name: 'Sair' }).click()
   await page.goto('/entrar')
   await page.getByLabel('E-mail', { exact: true }).fill('admin@e2e.local')

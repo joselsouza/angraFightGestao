@@ -44,7 +44,6 @@ export interface CobrancaRequest {
   email: string | null
 }
 
-/** A cobrança como entidade editável. */
 export interface Cobranca {
   id: bigint | null
   aluno: AlunoPagador
@@ -140,7 +139,6 @@ function descricaoCurta(c: Cobranca): string {
   return i > 0 ? d.substring(0, i) : d
 }
 
-/** Cobranças avulsas e recorrentes no Asaas (CobrancaService do Java). */
 export class CobrancaService {
   private readonly db: Db
   private readonly asaas: AsaasClient
@@ -286,7 +284,6 @@ export class CobrancaService {
     let ok = 0
     const falhas: string[] = []
     const ids = new Identidades()
-    // O Java não ordena esta consulta; aqui a ordem é fixa pelo id.
     const lista = (
       await this.db.cobrancas.findMany({
         where: { status: { notIn: ['ENCERRADA', 'ESTORNADA'] }, NOT: { tipo: 'UNICA', status: 'PAGA' } },
@@ -302,7 +299,6 @@ export class CobrancaService {
         if (!(e instanceof NegocioException)) throw e
         falhas.push(`${c.aluno.nome}: ${e.message}`)
       }
-      // No Java a transação é única: o que mudou antes da falha também é gravado.
       await this.salvar(c)
     }
     return { atualizadas: ok, falhas }

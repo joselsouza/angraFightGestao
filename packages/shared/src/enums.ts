@@ -1,13 +1,10 @@
-/** Enums do domínio, iguais aos do back-end Java e às CHECK constraints do banco. */
 
 export const PERFIS = ['ADMIN', 'INSTRUTOR'] as const
 export type Perfil = (typeof PERFIS)[number]
 
-/** Escopos do JWT (claim "scope"). */
 export const SCOPES = ['ADMIN', 'INSTRUTOR', 'ALUNO'] as const
 export type Scope = (typeof SCOPES)[number]
 
-/** Faixas na ordem de graduação (a ordem importa: é a do enum Java). */
 export const FAIXAS = ['BRANCA', 'CINZA', 'AMARELA', 'LARANJA', 'VERDE', 'AZUL', 'ROXA', 'MARROM', 'PRETA'] as const
 export type Faixa = (typeof FAIXAS)[number]
 
@@ -53,5 +50,4 @@ export type CicloCobranca = (typeof CICLOS_COBRANCA)[number]
 export const STATUS_COBRANCA = ['PENDENTE', 'VENCIDA', 'PAGA', 'ESTORNADA', 'ENCERRADA'] as const
 export type StatusCobranca = (typeof STATUS_COBRANCA)[number]
 
-/** Dia da semana ISO 8601: 1 = segunda ... 7 = domingo. */
 export const DIAS_SEMANA = [1, 2, 3, 4, 5, 6, 7] as const
