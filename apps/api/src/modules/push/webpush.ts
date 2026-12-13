@@ -31,10 +31,14 @@ export interface ChavesVapid {
   privada: string
 }
 
+export function comTamanho(b: Buffer, tamanho: number): Buffer {
+  return b.length >= tamanho ? b : Buffer.concat([Buffer.alloc(tamanho - b.length), b])
+}
+
 export function gerarChaves(): ChavesVapid {
   const ecdh = createECDH('prime256v1')
   ecdh.generateKeys()
-  return { publica: b64(ecdh.getPublicKey()), privada: b64(ecdh.getPrivateKey()) }
+  return { publica: b64(ecdh.getPublicKey()), privada: b64(comTamanho(ecdh.getPrivateKey(), 32)) }
 }
 
 export function carregarChaves(publica: string, privada: string): ChavesVapid {
