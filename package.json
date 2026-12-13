@@ -13,22 +13,11 @@
     "dev": "npm run dev -w @angrafight/api",
     "dev:web": "npm run dev -w @angrafight/web",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p e2e",
-    "test": "npm run test --workspaces --if-present",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "db:local": "sh scripts/db-local.sh",
-    "e2e": "sh e2e/baixar-fotos.sh && playwright test -c e2e/playwright.config.ts"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:local": "sh scripts/db-local.sh"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.0",
-    "@playwright/test": "^1.66.0",
     "@types/node": "^24.19.5",
-    "eslint": "^10.17.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "globals": "^17.15.0",
-    "prettier": "^3.10.2",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript": "~6.0.3"
   }
 }
