@@ -122,5 +122,10 @@ export function rotasAlunos(ctx: Contexto): Router {
     res.status(204).end()
   })
 
+  r.delete('/api/alunos/:id/definitivo', async (req, res) => {
+    await service.excluir(idDoCaminho(req))
+    res.status(204).end()
+  })
+
   return r
 }

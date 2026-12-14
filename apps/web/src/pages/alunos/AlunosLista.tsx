@@ -1,17 +1,22 @@
 import type { Aluno, StatusGraduacao } from '@angrafight/shared'
+import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api, qs } from '../../lib/api'
+import { api, mensagemDeErro, qs } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
 import { telefoneMask, whatsappLink } from '../../lib/format'
-import { Cabecalho, Erro, Faixa, Pessoa, useCarregar } from '../../components/ui'
+import { Cabecalho, Erro, Faixa, Modal, Pessoa, Spinner, limparCache, useCarregar } from '../../components/ui'
 import Icon from '../../components/Icon'
 import BarraGraduacao from '../../components/BarraGraduacao'
 
 export default function AlunosLista() {
   const navigate = useNavigate()
+  const { usuario } = useAuth()
+  const podeExcluir = usuario?.perfil === 'ADMIN'
+  const [excluindo, setExcluindo] = useState<Aluno | null>(null)
   const [busca, setBusca] = useState('')
   const [situacao, setSituacao] = useState('true')
-  const { dados, erro, carregando } = useCarregar(
+  const { dados, erro, carregando, recarregar } = useCarregar(
     async () => {
       const [alunos, graduacao] = await Promise.all([
         api.get<Aluno[]>(`/api/alunos${qs({ ativo: situacao })}`),
@@ -67,7 +72,15 @@ export default function AlunosLista() {
                   <td data-label="Rosto">
                     {a.reconhecimentoFacialAtivo ? <span className="selo ok">Cadastrado</span> : <span className="selo neutro">Não</span>}
                   </td>
-                  <td className="acoes-linha"><span className="btn btn-texto btn-pequeno">Editar <Icon nome="seta-dir" /></span></td>
+                  <td className="acoes-linha">
+                    {podeExcluir && (
+                      <button type="button" className="btn btn-texto btn-pequeno texto-perigo"
+                        onClick={(e) => { e.stopPropagation(); setExcluindo(a) }}>
+                        Excluir
+                      </button>
+                    )}
+                    <span className="btn btn-texto btn-pequeno">Editar <Icon nome="seta-dir" /></span>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -75,6 +88,49 @@ export default function AlunosLista() {
         )}
       </div>
       <p className="muted" style={{ fontFamily: 'var(--fonte-mono)', fontSize: 12, letterSpacing: '.08em', textTransform: 'uppercase' }}>{lista.length} aluno(s)</p>
+      {excluindo && (
+        <ModalExcluir aluno={excluindo} onFechar={() => setExcluindo(null)}
+          onExcluido={() => { setExcluindo(null); limparCache(); void recarregar() }} />
+      )}
     </>
+  )
+}
+
+function ModalExcluir({ aluno, onFechar, onExcluido }: { aluno: Aluno; onFechar: () => void; onExcluido: () => void }) {
+  const [confirmacao, setConfirmacao] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+  const confirmado = confirmacao.trim().toUpperCase() === 'EXCLUIR'
+
+  async function excluir(e: FormEvent) {
+    e.preventDefault()
+    if (!confirmado) return
+    setEnviando(true); setErro(null)
+    try { await api.del(`/api/alunos/${aluno.id}/definitivo`); onExcluido() } catch (e) { setErro(mensagemDeErro(e)); setEnviando(false) }
+  }
+
+  return (
+    <Modal titulo="Excluir aluno definitivamente" onFechar={onFechar}>
+      <form onSubmit={excluir} style={{ display: 'grid', gap: 14 }}>
+        <Erro erro={erro} />
+        <Pessoa nome={aluno.nome} foto={aluno.foto} sub={aluno.ativo ? 'Ativo' : 'Inativo'} />
+        <div className="alerta-box erro">
+          Esta ação não pode ser desfeita. Serão apagados o cadastro, a foto e o rosto, as presenças, o histórico de graduações,
+          as mensalidades, o histórico de cobranças e o acesso ao portal do aluno. Se quiser apenas tirar o aluno da lista de ativos,
+          use “Desativar” na ficha dele.
+        </div>
+        <div className="campo">
+          <label htmlFor="confirma-exclusao">Digite EXCLUIR para confirmar</label>
+          <input id="confirma-exclusao" className="input" autoComplete="off" autoFocus value={confirmacao}
+            onChange={(e) => setConfirmacao(e.target.value)} />
+        </div>
+        <div className="linha" style={{ justifyContent: 'flex-end' }}>
+          <button type="button" className="btn btn-secundario" onClick={onFechar}>Cancelar</button>
+          <button type="submit" className="btn btn-perigo" disabled={!confirmado || enviando}>
+            {enviando ? <Spinner /> : 'Excluir definitivamente'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }

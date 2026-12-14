@@ -277,4 +277,22 @@ export class AlunoService {
     await this.carregar(this.db, id)
     await this.db.alunos.update({ where: { id }, data: { ativo: false } })
   }
+
+  async excluir(id: bigint): Promise<void> {
+    const a = await this.carregar(this.db, id)
+    const vivas = await this.db.cobrancas.count({
+      where: { aluno_id: id, status: { notIn: ['ENCERRADA', 'ESTORNADA'] }, NOT: { tipo: 'UNICA', status: 'PAGA' } },
+    })
+    if (vivas > 0) {
+      throw new NegocioException(
+        `${a.nome} tem ${vivas} cobrança(s) ativa(s) no Asaas. Exclua-as em Financeiro › Cobranças antes de excluir o aluno.`,
+      )
+    }
+    await this.db.$transaction(async (tx) => {
+      await tx.alunos.delete({ where: { id } })
+      if (a.responsavel_id !== null && (await tx.alunos.count({ where: { responsavel_id: a.responsavel_id } })) === 0) {
+        await tx.responsaveis.delete({ where: { id: a.responsavel_id } })
+      }
+    })
+  }
 }

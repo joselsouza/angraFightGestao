@@ -35,6 +35,7 @@ const REGRAS: Regra[] = [
   { metodo: 'POST', padrao: caminho('/api/asaas/webhook'), acesso: 'publico' },
   { padrao: caminho('/api/aluno/**'), acesso: ['ALUNO'] },
   { padrao: caminho('/api/usuarios/**'), acesso: ['ADMIN'] },
+  { metodo: 'DELETE', padrao: /^\/api\/alunos\/[^/]+\/definitivo$/, acesso: ['ADMIN'] },
   { padrao: /^.*$/, acesso: ['ADMIN', 'INSTRUTOR'] },
 ]
 
