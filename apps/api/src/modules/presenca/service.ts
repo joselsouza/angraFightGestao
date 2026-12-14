@@ -1,6 +1,6 @@
 import type { Db } from '../../db.js'
 import { Prisma } from '../../generated/prisma/client.js'
-import { compararDatas, dataDoBanco, dataParaBanco, type LocalDate } from '../../lib/data.js'
+import { compararDatas, dataDoBanco, dataParaBanco, dataValida, type LocalDate } from '../../lib/data.js'
 import { NaoEncontradoException, NegocioException } from '../../lib/erros.js'
 import { dec, num } from '../../lib/json.js'
 import { hoje } from '../../lib/tempo.js'
@@ -62,12 +62,16 @@ function arredondar(v: number): number {
 
 export class PresencaService {
   private readonly turmas: TurmaService
+  private readonly inicio: LocalDate | null
 
   constructor(
     private readonly db: Db,
     private readonly distanciaMaxima: number,
+    inicioPresencas = '',
   ) {
     this.turmas = new TurmaService(db)
+    const inicio = inicioPresencas.trim()
+    this.inicio = inicio === '' ? null : dataValida(inicio)
   }
 
   periodo(inicio: LocalDate, fim: LocalDate) {
@@ -89,6 +93,10 @@ export class PresencaService {
   async salvar(req: SalvarPresencaRequest) {
     const data = req.data
     if (compararDatas(data, hoje()) > 0) throw new NegocioException('Não é possível salvar presença em data futura.')
+    if (this.inicio !== null && compararDatas(data, this.inicio) < 0) {
+      const [a, m, d] = this.inicio.split('-')
+      throw new NegocioException(`As presenças só são computadas a partir de ${d}/${m}/${a}.`)
+    }
     const turma = await this.turmas.buscar(BigInt(req.turmaId))
     let horarioId: bigint | null = null
     if (req.horarioId !== null) {

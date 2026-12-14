@@ -37,7 +37,7 @@ const ReconhecimentoSchema = objeto({
 
 export function rotasPresencas(ctx: Contexto): Router {
   const r = Router()
-  const service = new PresencaService(ctx.db, ctx.env.APP_RECONHECIMENTO_DISTANCIA_MAXIMA)
+  const service = new PresencaService(ctx.db, ctx.env.APP_RECONHECIMENTO_DISTANCIA_MAXIMA, ctx.env.APP_PRESENCA_INICIO)
 
   r.get('/api/presencas', async (req, res) => {
     const inicio = parametroData(req, 'inicio')

@@ -27,6 +27,7 @@ const esquema = z.object({
   APP_FINANCEIRO_CRON_GERAR_MENSALIDADES: z.string().default('0 0 6 1 * *'),
   APP_FINANCEIRO_DIA_VENCIMENTO: z.coerce.number().int().min(1).max(28).default(10),
   APP_FINANCEIRO_INICIO_COBRANCA: z.string().default('2027-01'),
+  APP_PRESENCA_INICIO: z.string().default('2027-01-01'),
   ASAAS_API_KEY: opcional,
   ASAAS_BASE_URL: z.string().default('https://api-sandbox.asaas.com/v3'),
   ASAAS_WEBHOOK_TOKEN: opcional,
