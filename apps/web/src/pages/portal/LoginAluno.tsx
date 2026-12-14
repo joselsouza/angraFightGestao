@@ -66,7 +66,6 @@ export default function LoginAluno() {
               {enviando ? <Spinner /> : 'Entrar'}
             </button>
           </form>
-          <p className="login-troca">Esqueceu a senha? Peça para a recepção redefinir. {!equipe && <>· <Link to="/entrar">Área da equipe</Link></>}</p>
         </div>
       </div>
       <Rodape escuro />
