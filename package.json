@@ -1,0 +1,23 @@
+{
+  "name": "angrafight-ts",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @angrafight/api",
+    "dev:web": "npm run dev -w @angrafight/web",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:local": "sh scripts/db-local.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "~6.0.3"
+  }
+}

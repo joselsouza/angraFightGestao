@@ -1,0 +1,248 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+  runtime             = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model aluno_acessos {
+  aluno_id          BigInt    @id
+  senha_hash        String?   @db.VarChar(100)
+  senha_alterada_em DateTime? @db.Timestamptz(6)
+  ultimo_login      DateTime? @db.Timestamptz(6)
+  alunos            alunos    @relation(fields: [aluno_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+model alunos {
+  id                      BigInt            @id @default(autoincrement())
+  nome                    String            @db.VarChar(120)
+  telefone                String?           @db.VarChar(20)
+  foto                    String?
+  face_descriptor         Float[]
+  consentimento_biometria Boolean           @default(false)
+  faixa                   String            @default("BRANCA") @db.VarChar(20)
+  graus                   Int               @default(0)
+  plano_id                BigInt?
+  dia_vencimento          Int               @default(10)
+  data_inicio             DateTime          @default(dbgenerated("CURRENT_DATE")) @db.Date
+  data_ultima_graduacao   DateTime?         @db.Date
+  ativo                   Boolean           @default(true)
+  criado_em               DateTime          @default(now()) @db.Timestamptz(6)
+  foto_miniatura          String?
+  cpf                     String?           @db.VarChar(14)
+  email                   String?           @db.VarChar(160)
+  asaas_customer_id       String?           @db.VarChar(40)
+  data_nascimento         DateTime?         @db.Date
+  sexo                    String?           @db.VarChar(10)
+  responsavel_id          BigInt?
+  graduacao_conferida     Boolean           @default(false)
+  data_exame_faixa        DateTime?         @db.Date
+  aluno_acessos           aluno_acessos?
+  planos                  planos?           @relation(fields: [plano_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  responsaveis            responsaveis?     @relation(fields: [responsavel_id], references: [id], onUpdate: NoAction)
+  cobrancas               cobrancas[]
+  graduacoes              graduacoes[]
+  mensalidades            mensalidades[]
+  presencas               presencas[]
+  push_inscricoes         push_inscricoes[]
+
+  @@index([cpf], map: "idx_alunos_cpf")
+  @@index([plano_id], map: "idx_alunos_plano")
+  @@index([responsavel_id], map: "idx_alunos_responsavel")
+}
+
+model cobrancas {
+  id                 BigInt    @id @default(autoincrement())
+  aluno_id           BigInt
+  tipo               String    @db.VarChar(20)
+  forma              String    @db.VarChar(20)
+  ciclo              String?   @db.VarChar(20)
+  descricao          String?   @db.VarChar(255)
+  valor              Decimal   @db.Decimal(10, 2)
+  asaas_id           String    @unique @db.VarChar(40)
+  asaas_pagamento_id String?   @db.VarChar(40)
+  vencimento         DateTime? @db.Date
+  proximo_vencimento DateTime? @db.Date
+  data_fim           DateTime? @db.Date
+  status             String    @default("PENDENTE") @db.VarChar(20)
+  link_pagamento     String?   @db.VarChar(255)
+  data_pagamento     DateTime? @db.Date
+  atualizado_em      DateTime  @default(now()) @db.Timestamptz(6)
+  criado_em          DateTime  @default(now()) @db.Timestamptz(6)
+  alunos             alunos    @relation(fields: [aluno_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([aluno_id], map: "idx_cobrancas_aluno")
+  @@index([status, vencimento], map: "idx_cobrancas_vencimento")
+}
+
+model graduacoes {
+  id                   BigInt   @id @default(autoincrement())
+  aluno_id             BigInt
+  faixa_anterior       String   @db.VarChar(20)
+  graus_anterior       Int
+  faixa_nova           String   @db.VarChar(20)
+  graus_nova           Int
+  data                 DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date
+  presencas_no_periodo Int      @default(0)
+  observacao           String?  @db.VarChar(255)
+  criado_em            DateTime @default(now()) @db.Timestamptz(6)
+  alunos               alunos   @relation(fields: [aluno_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([aluno_id, data(sort: Desc)], map: "idx_graduacoes_aluno")
+}
+
+model mensalidades {
+  id                 BigInt    @id @default(autoincrement())
+  aluno_id           BigInt
+  competencia        DateTime  @db.Date
+  valor              Decimal   @db.Decimal(10, 2)
+  vencimento         DateTime  @db.Date
+  status             String    @default("PENDENTE") @db.VarChar(20)
+  data_pagamento     DateTime? @db.Date
+  forma_pagamento    String?   @db.VarChar(20)
+  observacao         String?   @db.VarChar(255)
+  criado_em          DateTime  @default(now()) @db.Timestamptz(6)
+  asaas_pagamento_id String?   @unique @db.VarChar(40)
+  link_pagamento     String?   @db.VarChar(255)
+  alunos             alunos    @relation(fields: [aluno_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([aluno_id, competencia], map: "mensalidade_unica")
+  @@index([competencia], map: "idx_mensalidades_competencia")
+  @@index([status, vencimento], map: "idx_mensalidades_status")
+}
+
+model plano_faixas {
+  faixa    String @db.VarChar(20)
+  plano_id BigInt
+  planos   planos @relation(fields: [plano_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@id([plano_id, faixa])
+  @@index([faixa], map: "idx_plano_faixas_faixa")
+}
+
+model planos {
+  id           BigInt         @id @default(autoincrement())
+  nome         String         @db.VarChar(80)
+  tipo         String         @db.VarChar(20)
+  valor        Decimal        @default(0) @db.Decimal(10, 2)
+  descricao    String?        @db.VarChar(255)
+  ativo        Boolean        @default(true)
+  criado_em    DateTime       @default(now()) @db.Timestamptz(6)
+  alunos       alunos[]
+  plano_faixas plano_faixas[]
+}
+
+model presencas {
+  id               BigInt          @id @default(autoincrement())
+  aluno_id         BigInt
+  data             DateTime        @db.Date
+  origem           String          @db.VarChar(30)
+  confianca        Decimal?        @db.Decimal(5, 4)
+  criado_em        DateTime        @default(now()) @db.Timestamptz(6)
+  turma_id         BigInt?
+  turma_horario_id BigInt?
+  alunos           alunos          @relation(fields: [aluno_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  turma_horarios   turma_horarios? @relation(fields: [turma_horario_id], references: [id], onUpdate: NoAction)
+  turmas           turmas?         @relation(fields: [turma_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([aluno_id, data, turma_id], map: "presenca_unica")
+  @@index([data], map: "idx_presencas_data")
+  @@index([turma_id, data], map: "idx_presencas_turma")
+}
+
+model push_avisos_enviados {
+  chave      String   @id @db.VarChar(120)
+  enviado_em DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model push_chaves {
+  id        Int      @id @default(1) @db.SmallInt
+  publica   String   @db.VarChar(120)
+  privada   String   @db.VarChar(80)
+  criado_em DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model push_inscricoes {
+  id           BigInt    @id @default(autoincrement())
+  endpoint     String    @unique
+  p256dh       String    @db.VarChar(120)
+  auth         String    @db.VarChar(60)
+  usuario_id   BigInt?
+  aluno_id     BigInt?
+  criado_em    DateTime  @default(now()) @db.Timestamptz(6)
+  ultimo_envio DateTime? @db.Timestamptz(6)
+  alunos       alunos?   @relation(fields: [aluno_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  usuarios     usuarios? @relation(fields: [usuario_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([aluno_id], map: "idx_push_inscricoes_aluno")
+}
+
+model regras_graduacao {
+  id                 BigInt   @id @default(autoincrement())
+  faixa              String   @unique @db.VarChar(20)
+  presencas_minimas  Int
+  meses_minimos      Int      @default(0)
+  atualizado_em      DateTime @default(now()) @db.Timestamptz(6)
+  meses_minimos_grau Int      @default(0)
+}
+
+model responsaveis {
+  id                BigInt    @id @default(autoincrement())
+  nome              String    @db.VarChar(120)
+  cpf               String    @db.VarChar(14)
+  telefone          String    @db.VarChar(20)
+  documento         String?   @db.VarChar(30)
+  data_nascimento   DateTime? @db.Date
+  email             String?   @db.VarChar(160)
+  sexo              String?   @db.VarChar(10)
+  cep               String?   @db.VarChar(8)
+  logradouro        String?   @db.VarChar(160)
+  numero            String?   @db.VarChar(20)
+  complemento       String?   @db.VarChar(80)
+  bairro            String?   @db.VarChar(80)
+  cidade            String?   @db.VarChar(80)
+  asaas_customer_id String?   @db.VarChar(40)
+  criado_em         DateTime  @default(now()) @db.Timestamptz(6)
+  alunos            alunos[]
+
+  @@index([cpf], map: "idx_responsaveis_cpf")
+}
+
+model turma_horarios {
+  id         BigInt      @id @default(autoincrement())
+  turma_id   BigInt
+  dia_semana Int
+  inicio     DateTime    @db.Time(6)
+  fim        DateTime    @db.Time(6)
+  presencas  presencas[]
+  turmas     turmas      @relation(fields: [turma_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([turma_id], map: "idx_turma_horarios_turma")
+}
+
+model turmas {
+  id             BigInt           @id @default(autoincrement())
+  nome           String           @db.VarChar(80)
+  professor      String?          @db.VarChar(120)
+  descricao      String?          @db.VarChar(255)
+  ativo          Boolean          @default(true)
+  criado_em      DateTime         @default(now()) @db.Timestamptz(6)
+  presencas      presencas[]
+  turma_horarios turma_horarios[]
+}
+
+model usuarios {
+  id              BigInt            @id @default(autoincrement())
+  nome            String            @db.VarChar(120)
+  email           String            @unique @db.VarChar(160)
+  senha_hash      String            @db.VarChar(100)
+  perfil          String            @default("ADMIN") @db.VarChar(20)
+  ativo           Boolean           @default(true)
+  criado_em       DateTime          @default(now()) @db.Timestamptz(6)
+  push_inscricoes push_inscricoes[]
+}
